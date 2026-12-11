@@ -7,6 +7,7 @@ require "openssl"
 require_relative "issuer_keys"
 require_relative "request_policy"
 require_relative "post_admission"
+require_relative "post_replay_gate"
 
 module AAuth
   Result = Data.define(:issuer, :agent_id, :error, :response_headers) do
@@ -41,13 +42,24 @@ module AAuth
     # Internal cryptographic proof only, not a POST admission decision.
     # The public API must not return this object or its body before replay checks.
     class PostProof
-      attr_reader :issuer, :agent_id, :snapshot, :body_digest
+      attr_reader :issuer, :agent_id, :snapshot, :body_digest, :confirmation_thumbprint,
+                  :signature_params, :token_expires, :token_not_before
 
-      def initialize(issuer:, agent_id:, snapshot:, body_digest:)
+      def initialize(issuer:, agent_id:, snapshot:, body_digest:, key:, params:, token_expires:, token_not_before:)
         @issuer = issuer
         @agent_id = agent_id
         @snapshot = snapshot
         @body_digest = body_digest
+        @signature_params = params.slice("created", "expires", "nonce").transform_values do |value|
+          value.is_a?(String) ? value.dup.freeze : value
+        end.freeze
+        @token_expires = token_expires
+        @token_not_before = token_not_before
+        # RFC 7638 / RFC 8037: use only crv, kty, x from the verified key.
+        raw_key = OpenSSL::ASN1.decode(key.public_to_der).value.fetch(1).value
+        x = Base64.urlsafe_encode64(raw_key, padding: false)
+        canonical = JSON.generate("crv" => "Ed25519", "kty" => "OKP", "x" => x)
+        @confirmation_thumbprint = OpenSSL::Digest::SHA256.digest(canonical).freeze
         freeze
       end
 
@@ -55,6 +67,19 @@ module AAuth
       alias_method :to_s, :inspect
     end
     private_constant :PostProof
+
+    class ReplayAccepted
+      attr_reader :proof
+
+      def initialize(proof)
+        @proof = proof
+        freeze
+      end
+
+      def inspect = "#<#{self.class} replay claim accepted>"
+      alias_method :to_s, :inspect
+    end
+    private_constant :ReplayAccepted
 
     class UniqueObject < Hash
       def []=(key, value)
@@ -124,11 +149,13 @@ module AAuth
       path, _, query = snapshot.target.partition("?")
       body_integrity = nil
       check_body = -> { body_integrity = snapshot.check_body_integrity }
-      issuer, subject = verify_signed_request(fields, snapshot.required_components, snapshot.allowed_components,
-                                             pre_key_lookup: check_body) do
+      issuer, subject, key, params, token_expires, token_not_before =
+        verify_signed_request(fields, snapshot.required_components, snapshot.allowed_components,
+                              pre_key_lookup: check_body, include_replay_inputs: true) do
         signature_values("POST", snapshot.authority, path, query, fields).merge(body_integrity.component_values)
       end
-      PostProof.new(issuer: issuer, agent_id: subject, snapshot: snapshot, body_digest: body_integrity.digest)
+      PostProof.new(issuer: issuer, agent_id: subject, snapshot: snapshot, body_digest: body_integrity.digest,
+                    key: key, params: params, token_expires: token_expires, token_not_before: token_not_before)
     rescue Rejection => error
       error_result(error)
     rescue PostAdmission::Rejection => error
@@ -145,12 +172,38 @@ module AAuth
       error_result(Rejection.new(:invalid_signature))
     end
 
+    # Internal integration. No public POST entry point or result is wired here.
+    def verify_post_admission(replay_gate:, **request)
+      return failure(:replay_unavailable) unless replay_gate.instance_of?(PostReplayGate)
+
+      proof = verify_post_proof(**request)
+      return proof unless proof.is_a?(PostProof)
+
+      case replay_gate.claim(proof, window: WINDOW) { check_replay_freshness(proof) }
+      when :accepted
+        check_replay_freshness(proof)
+        ReplayAccepted.new(proof)
+      when :duplicate
+        failure(:replay_detected, "Signature-Error" => "error=invalid_signature")
+      else
+        failure(:replay_unavailable)
+      end
+    rescue Rejection => error
+      error_result(error)
+    end
+
+    def check_replay_freshness(proof)
+      at = now
+      check_token_time(proof.token_expires, proof.token_not_before, at)
+      check_time(proof.signature_params, at)
+    end
+
     def signature_values(method, authority, path, query, fields)
       {"@method" => method, "@authority" => authority, "@path" => path,
        "@query" => "?#{query}", "signature-key" => fields.fetch("signature-key").strip}
     end
 
-    def verify_signed_request(fields, required, allowed, pre_key_lookup: nil)
+    def verify_signed_request(fields, required, allowed, pre_key_lookup: nil, include_replay_inputs: false)
       input, signature, entry = decode_envelope(fields, required, allowed)
       check_time(input.params, now)
       reject(:unsupported_scheme) unless entry.value == "jwt"
@@ -173,7 +226,8 @@ module AAuth
       check_token_time(expires, not_before, final_time)
       check_time(input.params, final_time)
       reject(:revoked_jwt) if @revoked&.call(issuer.freeze, jti.freeze)
-      [issuer.freeze, subject.freeze]
+      identity = [issuer.freeze, subject.freeze]
+      include_replay_inputs ? identity + [key, input.params, expires, not_before] : identity
     end
 
     def normalize_authority(value)
