@@ -14,16 +14,16 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Next action (P1)
 
-**Design POST and signed body verification for v0.2.0.** First specify which
-bytes are verified, content-digest and size/error handling, and how the host
-hands the verified body to its parser. Define replay policy and the guarantees
-an application must provide before recommending state-changing requests.
-Use controlled tests and independent fixtures before claiming interoperability.
-This is planning, not a claim of current POST support.
+**Implement the first slice of the [reviewed POST design](docs/V0_2_0_POST_DESIGN.md) ([design PR #6](https://github.com/cuichangquan/aauth-ruby/pull/6)).**
+Extract fixed verification policies, add bounded body/header admission and an
+immutable snapshot, and preserve all v0.1.1 GET behavior. Do not enable POST
+success until signed Content-Digest and shared replay-claim gates both pass.
+Then add independent Python/Go fixtures and two-Ruby Docker verification.
 
-Recheck [upstream Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23)
-before committing to ES256 or other algorithm work. It was open on
-December 11, 2026; the SDK remains pinned to draft 00.
+The design pins Protocol and Signature Keys draft 00; the 0.2.0 slice remains
+Ed25519-only. Recheck [upstream Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23)
+before any algorithm expansion. This is implementation readiness, not a claim
+that POST is available or interoperates today.
 
 ## Completed P0 gate
 
@@ -42,7 +42,7 @@ December 11, 2026; the SDK remains pinned to draft 00.
 | --- | --- | --- | --- |
 | v0.1.0 | — | Initial Agent Identity Access verification | Released |
 | v0.1.1 | P0 | Supported-profile validation and distribution hardening | Released and verified |
-| v0.2.0 | P1 | POST and signed content-digest verification; decide algorithm scope after upstream review | Next: design |
+| v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Design ready; implementation next |
 | v0.3.0 | P1 | Agent-side request signing SDK | Planned |
 | v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | Planned |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |
@@ -59,7 +59,7 @@ December 11, 2026; the SDK remains pinned to draft 00.
 | P0 | Specification gap review | Traceable requirements and supported-profile limitations |
 | P0 | Published Gem verification | Reproducible clean-install results |
 | P1 | POST and body verification | Supported requests verify integrity of the actual received body |
-| P1 | ES256 | Tested interoperability for the additional algorithm |
+| Later | Signature algorithm expansion | Revisit upstream requirements before choosing ES256 or alternatives |
 | P1 | Replay protection | Decide policy, storage and concurrency semantics; document guarantees and limitations before enabling |
 | P1 | Agent-side signing | Documented sender API interoperable with independent implementations |
 | P2 | Rails integration example | Clear, safe adoption guidance without a Rails dependency in the core |
@@ -67,7 +67,7 @@ December 11, 2026; the SDK remains pinned to draft 00.
 | P2 | A2A Rails integration example | Practical signed request flow without coupling the core to A2A |
 | P3 | Remaining access modes | Incremental, specification-aligned support |
 
-Replay protection is a cross-cutting P1 item: evaluate during v0.2.0 planning and settle its guarantees before recommending state-changing use. Its exact release assignment is not yet fixed.
+An injected atomic replay gate is part of the v0.2.0 POST design. No store driver or business idempotency lives in the SDK, and the GET profile is unchanged.
 
 ## Release quality gates
 
