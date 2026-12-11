@@ -9,7 +9,7 @@ RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元�
 ## Dockerで試す
 
 DockerとComposeが使える環境で、このリポジトリのルートから
-[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.1.0)を試せます。
+[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.1.1)を試せます。
 
 ```sh
 AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
@@ -29,13 +29,13 @@ HTTPステータスを返すアプリ処理を同じプロセス内で検証し�
 | 資格情報を送っていない初回照会 | 401、`AAuth-Requirement: requirement=agent-token` |
 
 結果が異なれば終了コードは0以外になります。開発中の候補版を試すには
-`AAUTH_INSTALL_SOURCE=rubygems` を外します。P0パッチの進捗は
-[ロードマップ](https://github.com/cuichangquan/aauth-ruby/blob/main/ROADMAP.md)で確認できます。
+`AAUTH_INSTALL_SOURCE=rubygems` を外します。検証結果は
+[リリースノート](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.1.1)で確認できます。
 
 ## RubyのAPIに組み込む
 
-MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必要です。公開済みの初版を試すにはGemfileに
-`gem "aauth", "= 0.1.0"` を追加し、`bundle install` を実行してください。
+MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必要です。公開版を使うにはGemfileに
+`gem "aauth", "= 0.1.1"` を追加し、`bundle install` を実行してください。
 [英語READMEのコード例](README.md#add-verification-to-a-ruby-api)では
 `AAuth::Verifier` の入力と結果の使い方を確認できます。
 

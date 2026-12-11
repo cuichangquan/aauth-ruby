@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1 (unreleased)
+## 0.1.1 (2026-12-11)
 
 - Tighten registered JWT claim validation for the supported Agent Token profile.
 - Return the negotiated scheme error for unsupported Signature-Key schemes.
