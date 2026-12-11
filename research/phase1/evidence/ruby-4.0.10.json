@@ -1,0 +1,52 @@
+{
+  "ruby": "ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]",
+  "openssl": "OpenSSL 3.5.10 1 Dec 2026",
+  "gems": {
+    "linzer": "0.8.2",
+    "jwt": "3.4.0",
+    "jwt-eddsa": "2.0.0",
+    "ed25519": "1.4.0",
+    "fast-sfv": "0.2.1",
+    "starry": "0.2.0"
+  },
+  "fixture_sha256": "9d0058a4a48337109a50246f10d8cfebd6caec96d13a14f447acc6888f3cb4e2",
+  "checks_passed": 15,
+  "outcomes": {
+    "signed_quantity_3": [
+      "https://provider.example",
+      "aauth:buyer@provider.example"
+    ],
+    "changed_quantity_without_resigning": "invalid_signature",
+    "signed_quantity_4": [
+      "https://provider.example",
+      "aauth:buyer@provider.example"
+    ],
+    "without_query": [
+      "https://provider.example",
+      "aauth:buyer@provider.example"
+    ],
+    "encoded_and_repeated_parameters": [
+      "https://provider.example",
+      "aauth:buyer@provider.example"
+    ],
+    "added_query_not_covered": "invalid_input",
+    "unsigned_initial_request": "challenge",
+    "created_60_seconds_ago": [
+      "https://provider.example",
+      "aauth:buyer@provider.example"
+    ],
+    "created_61_seconds_ago": "invalid_signature",
+    "created_60_seconds_ahead": [
+      "https://provider.example",
+      "aauth:buyer@provider.example"
+    ],
+    "created_61_seconds_ahead": "clock_skew",
+    "reordered_repeated_parameters": "invalid_signature",
+    "select_matching_label": [
+      "https://provider.example",
+      "aauth:buyer@provider.example"
+    ],
+    "agent_token_at_expiry": "expired_jwt",
+    "wrong_provider_public_key": "invalid_jwt"
+  }
+}

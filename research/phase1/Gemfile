@@ -1,0 +1,7 @@
+source "https://rubygems.org"
+
+# Pins for this experiment only. These are not the future SDK's gemspec bounds.
+gem "fast-sfv", "0.2.1"
+gem "jwt", "3.4.0"
+gem "jwt-eddsa", "2.0.0"
+gem "linzer", "0.8.2"
