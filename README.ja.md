@@ -1,6 +1,6 @@
 # AAuth Ruby
 
-[English](README.md) · [変更履歴](CHANGELOG.md)
+[English](README.md) · [変更履歴](CHANGELOG.md) · [開発ロードマップ](ROADMAP.md)
 
 [Agent Auth（AAuth）](https://openid.net/wg/aauth/)の署名付きリクエストを
 RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元を確認し、
