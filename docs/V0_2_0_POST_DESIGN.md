@@ -38,7 +38,7 @@ implicitly. Recheck publication and the decision below before implementation and
 | AAuth §§5.3.3, 11.2, 11.3, 11.4–11.5; Signature Keys draft 00 | JWT binds the Ed25519 public signing key; verifies configured issuer, discovery/key rotation, deadline, optional local revocation; GET only. | Reuse the proof pipeline; no relaxation of claim, key, token, clock or trust checks. Unsupported role/several schemes remain outside scope. |
 | AAuth §§11.2.4 and 11.3.3.1; RFC 9421 §§2.1, 2.2, 2.5 | Covers method, authority, path, Signature-Key, plus query if present; no body components. | Same base plus signed digest and media type on POST. The two body fields are mandatory on specified body-bearing PS/AS/resource authorization or revocation endpoints, not all ordinary resource endpoints. This resource opts into them; advertise via `additional_signature_components` where the host exposes resource metadata; otherwise use `required_input` on covered-component failures. No new role. |
 | RFC 9530 §2, RFC 9651 §§3.2, 3.3.5 | No digest verification. | Verify SHA-256 of message content, not transfer framing, parsed JSON or `Repr-Digest`. Parse one SHA-256 Byte Sequence; require exactly 32 decoded bytes; no unknown/other members or parameters in this profile. |
-| AAuth §§11.3.3.2, 11.3.4.2 | Signature creation/expiry and JWT times checked; no replay claim. | Honor expiry and window; nonce remains optional. SDK deployment policy requires one shared atomic replay claim for POST using the draft tuple, with conservatively retained claims. |
+| AAuth §§11.3.3.2, 11.3.4.2 | Signature creation/expiry and JWT times checked; no replay claim. | Honor expiry and window; nonce remains optional. SDK deployment policy requires one shared atomic replay claim for POST using the draft tuple extended with the verified content digest, with conservatively retained claims. |
 | AAuth §11.3.1; [Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23), [#5](https://github.com/openid/aauth-protocol/issues/5) and [#20](https://github.com/openid/aauth-protocol/issues/20) | Ed25519 only. Draft 00 requires Ed25519 implementation and recommends ES256; SDK explicitly does not claim the whole profile. | PR #23 was open on 2026-12-11, proposing ML-DSA-65/RS256 by role and key changes with token refresh. It is not an adopted spec. Keep Ed25519; make any new algorithm a separate reviewed decision with independent proof fixtures rather than bundling it into body handling. |
 
 The review did not identify a newer published WG baseline. The WG texts
@@ -301,6 +301,11 @@ and security/integration. Tracked findings and dispositions:
 | Replay deadline during slow calls, unsafe recovery, equivalent target ambiguity | Sections 4–5 require pre/post-claim time checks, fencing plus drain on state loss or format changes, and a POST-specific absent/empty query coverage contract. |
 | Different bodies can share one draft example replay tuple | Section 5 adds the verified binary digest as a local key component, and section 6 tests both legitimate distinct bodies and duplicate denial. |
 | API inspection and custody | Explicit, immutable metadata and body accessor; redaction without claiming secrecy under arbitrary serialization. |
+
+Both reviewers rechecked the corrected design revision
+`01ae775161b8f77ae5472fd1f1a81a500b86f9b4`. Their review is about readiness
+to implement: ingress compatibility, store behavior, real cross-language
+fixtures and the finished implementation remain unverified release gates.
 
 ## 9. Residual risks and decisions intentionally deferred
 
