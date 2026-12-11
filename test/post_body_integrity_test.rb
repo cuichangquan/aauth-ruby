@@ -76,7 +76,6 @@ class PostBodyIntegrityTest < Minitest::Test
 
   def test_public_post_path_remains_closed
     verifier = AAuth::Verifier.new(trusted_issuers: ["https://provider.example"])
-    refute_respond_to verifier, :verify_post_request
     result = verifier.verify_request(method: "POST", authority: "shop.example", target: "/orders?",
                                      headers: {"Content-Type" => "application/json", "Content-Digest" => FIELD},
                                      body: BODY)

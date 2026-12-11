@@ -172,7 +172,6 @@ class PostReplayTest < Minitest::Test
     assert_rejected admit(request.merge(body: BODY.chomp), gate: gate(store)), :invalid_signature
     assert_empty store.claims
     refute_respond_to @verifier, :verify_post_admission
-    refute_respond_to @verifier, :verify_post_request
     assert_rejected @verifier.verify_request(**request), :unsupported_request
   end
 

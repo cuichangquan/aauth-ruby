@@ -1,7 +1,7 @@
 # Isolated PostgreSQL replay contract check
 
-This is a test-only reference, not a public SDK entry point or a production
-store. It uses a synthetic issuer and two independent Ruby verifier processes,
+This is a test-only store, not a production adapter. The probe calls the
+opt-in POST API in the development source tree. It uses a synthetic issuer and two independent Ruby verifier processes,
 an isolated PostgreSQL primary, and a unique key. No ports are published.
 It demonstrates a single committed claim and duplicate denial after reconnect.
 Run only with the disposable Compose database. The probe creates a test table

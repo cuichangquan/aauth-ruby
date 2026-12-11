@@ -5,7 +5,7 @@ require_relative "post_body_integrity"
 
 module AAuth
   # Internal preparation only. An admitted request has not been authenticated.
-  # It is used only by the private proof path, not the public verifier entry point.
+  # The opt-in POST verifier wraps this intake with proof and replay checks.
   # Upstream framing, original field occurrences and raw target must be
   # checked by trusted ingress; a normal Hash cannot attest to them.
   # The caller must not mutate the inputs during admission.
@@ -54,11 +54,14 @@ module AAuth
 
     module_function
 
-    def prepare(method:, authority:, target:, headers:, body:, max_body_bytes: DEFAULT_MAX_BODY_BYTES)
+    def validate_max_body_bytes!(max_body_bytes)
       unless max_body_bytes.is_a?(Integer) && max_body_bytes.between?(1, HARD_MAX_BODY_BYTES)
         raise ArgumentError, "max_body_bytes must be an integer between 1 and #{HARD_MAX_BODY_BYTES}"
       end
+    end
 
+    def prepare(method:, authority:, target:, headers:, body:, max_body_bytes: DEFAULT_MAX_BODY_BYTES)
+      validate_max_body_bytes!(max_body_bytes)
       reject(:unsupported_request) unless method.instance_of?(String) && method == "POST" &&
                                            authority.instance_of?(String) && target.instance_of?(String) &&
                                            RequestPolicy.valid_target?(target)

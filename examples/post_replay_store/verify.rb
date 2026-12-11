@@ -37,7 +37,6 @@ end
 
 class Probe
   include PostFixture
-  Gate = AAuth.const_get(:PostReplayGate)
 
   def run
     unless ENV.values_at("PGHOST", "PGDATABASE", "PGUSER") == %w[database replay_test replay_test]
@@ -80,13 +79,14 @@ class Probe
   end
 
   def verify(request, connection)
-    gate = Gate.new(store: DemoPostgresStore.new(connection), namespace: "isolated-post-replay-v1")
-    result = verifier.send(:verify_post_admission, replay_gate: gate, **request)
-    if result.is_a?(AAuth::Result)
+    profile = AAuth::PostProfile.new(replay_store: DemoPostgresStore.new(connection),
+                                     replay_namespace: "isolated-post-replay-v1")
+    result = verifier(post: profile).verify_post_request(**request)
+    unless result.success?
       abort "unexpected rejection: #{result.error}" unless result.error == :replay_detected
       :duplicate
     else
-      abort "invalid internal admission" unless result.proof.agent_id == AGENT_ID
+      abort "invalid internal admission" unless result.agent_id == AGENT_ID && result.verified_body == request.fetch(:body).b
       :accepted
     end
   end

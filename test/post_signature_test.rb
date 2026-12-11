@@ -34,7 +34,6 @@ class PostSignatureTest < Minitest::Test
     assert_includes result.inspect, "replay not checked"
     refute_includes result.inspect, AGENT_ID
     refute_respond_to @verifier, :verify_post_proof
-    refute_respond_to @verifier, :verify_post_request
     assert_rejected :unsupported_request, @verifier.verify_request(**request)
   end
 
