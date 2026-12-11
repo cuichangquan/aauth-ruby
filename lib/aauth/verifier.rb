@@ -6,6 +6,7 @@ require "json"
 require "openssl"
 require_relative "issuer_keys"
 require_relative "request_policy"
+require_relative "post_admission"
 
 module AAuth
   Result = Data.define(:issuer, :agent_id, :error, :response_headers) do
@@ -36,6 +37,24 @@ module AAuth
       end
     end
     private_constant :Rejection
+
+    # Internal cryptographic proof only, not a POST admission decision.
+    # The public API must not return this object or its body before replay checks.
+    class PostProof
+      attr_reader :issuer, :agent_id, :snapshot, :body_digest
+
+      def initialize(issuer:, agent_id:, snapshot:, body_digest:)
+        @issuer = issuer
+        @agent_id = agent_id
+        @snapshot = snapshot
+        @body_digest = body_digest
+        freeze
+      end
+
+      def inspect = "#<#{self.class} replay not checked>"
+      alias_method :to_s, :inspect
+    end
+    private_constant :PostProof
 
     class UniqueObject < Hash
       def []=(key, value)
@@ -73,29 +92,10 @@ module AAuth
       return failure(:challenge, "AAuth-Requirement" => "requirement=agent-token") if fields.empty?
 
       required, allowed = RequestPolicy.get_components(query_present: !delimiter.empty?)
-      input, signature, entry = decode_envelope(fields, required, allowed)
-      check_time(input.params, now)
-      reject(:unsupported_scheme) unless entry.value == "jwt"
-      compact = entry.params["jwt"]
-      reject(:invalid_jwt) unless sf_string?(compact) && compact.bytesize <= MAX_TOKEN
-      reject(:invalid_signature) unless signature.bytesize == 64
-      issuer, subject, jti, expires, not_before, key, kid = agent_token(compact)
-      values = {"@method" => method, "@authority" => host, "@path" => path,
-                "@query" => "?#{query}", "signature-key" => fields.fetch("signature-key").strip}
-      if input.params.key?("keyid")
-        keyid = input.params.fetch("keyid")
-        reject(:invalid_key) unless sf_string?(keyid) && !keyid.empty? && keyid == kid
+      issuer, subject = verify_signed_request(fields, required, allowed) do
+        signature_values(method, host, path, query, fields)
       end
-
-      lines = input.items.map { |item| "#{item}: #{values.fetch(item.value)}" }
-      base = (lines << "\"@signature-params\": #{input}").join("\n")
-      reject(:invalid_signature) unless key.verify(nil, signature, base)
-
-      final_time = now
-      check_token_time(expires, not_before, final_time)
-      check_time(input.params, final_time)
-      reject(:revoked_jwt) if @revoked&.call(issuer.freeze, jti.freeze)
-      Result.new(issuer: issuer.freeze, agent_id: subject.freeze, error: nil, response_headers: EMPTY)
+      Result.new(issuer: issuer, agent_id: subject, error: nil, response_headers: EMPTY)
     rescue Rejection => error
       error_result(error)
     rescue IssuerKeys::Unavailable
@@ -109,6 +109,72 @@ module AAuth
     end
 
     private
+
+    # Not a public entry point: proof must be followed by a shared replay claim
+    # and final freshness check before a public POST result can be constructed.
+    def verify_post_proof(method:, authority:, target:, headers:, body:, max_body_bytes: PostAdmission::DEFAULT_MAX_BODY_BYTES)
+      snapshot = PostAdmission.prepare(method: method, authority: authority, target: target, headers: headers,
+                                       body: body, max_body_bytes: max_body_bytes)
+      fields = snapshot.headers.slice(*CREDENTIAL_FIELDS)
+      if fields.empty?
+        return failure(:unsupported_media_type) unless snapshot.headers.key?("content-type")
+        return failure(:challenge, "AAuth-Requirement" => "requirement=agent-token")
+      end
+
+      path, _, query = snapshot.target.partition("?")
+      body_integrity = nil
+      check_body = -> { body_integrity = snapshot.check_body_integrity }
+      issuer, subject = verify_signed_request(fields, snapshot.required_components, snapshot.allowed_components,
+                                             pre_key_lookup: check_body) do
+        signature_values("POST", snapshot.authority, path, query, fields).merge(body_integrity.component_values)
+      end
+      PostProof.new(issuer: issuer, agent_id: subject, snapshot: snapshot, body_digest: body_integrity.digest)
+    rescue Rejection => error
+      error_result(error)
+    rescue PostAdmission::Rejection => error
+      failure(error.code)
+    rescue PostBodyIntegrity::Rejection => error
+      error_result(Rejection.new(error.code, error.required_input))
+    rescue IssuerKeys::Unavailable
+      failure(:key_unavailable)
+    rescue IssuerKeys::InvalidIssuer => error
+      error_result(Rejection.new(error.code))
+    rescue Fast::SFV::ParseError
+      error_result(Rejection.new(:invalid_input))
+    rescue OpenSSL::PKey::PKeyError
+      error_result(Rejection.new(:invalid_signature))
+    end
+
+    def signature_values(method, authority, path, query, fields)
+      {"@method" => method, "@authority" => authority, "@path" => path,
+       "@query" => "?#{query}", "signature-key" => fields.fetch("signature-key").strip}
+    end
+
+    def verify_signed_request(fields, required, allowed, pre_key_lookup: nil)
+      input, signature, entry = decode_envelope(fields, required, allowed)
+      check_time(input.params, now)
+      reject(:unsupported_scheme) unless entry.value == "jwt"
+      compact = entry.params["jwt"]
+      reject(:invalid_jwt) unless sf_string?(compact) && compact.bytesize <= MAX_TOKEN
+      reject(:invalid_signature) unless signature.bytesize == 64
+      pre_key_lookup&.call
+      issuer, subject, jti, expires, not_before, key, kid = agent_token(compact)
+      values = yield
+      if input.params.key?("keyid")
+        keyid = input.params.fetch("keyid")
+        reject(:invalid_key) unless sf_string?(keyid) && !keyid.empty? && keyid == kid
+      end
+
+      lines = input.items.map { |item| "#{item}: #{values.fetch(item.value)}" }
+      base = (lines << "\"@signature-params\": #{input}").join("\n")
+      reject(:invalid_signature) unless key.verify(nil, signature, base)
+
+      final_time = now
+      check_token_time(expires, not_before, final_time)
+      check_time(input.params, final_time)
+      reject(:revoked_jwt) if @revoked&.call(issuer.freeze, jti.freeze)
+      [issuer.freeze, subject.freeze]
+    end
 
     def normalize_authority(value)
       RequestPolicy.canonical_authority(value) || reject(:unsupported_request)
