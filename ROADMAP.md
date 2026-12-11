@@ -10,21 +10,16 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Current baseline
 
-[v0.1.1](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.1.1) is published and supersedes v0.1.0. The documented profile covers resource-side Agent Identity Access, bodyless GET, Ed25519 Agent Token and HTTP signature verification, configured trusted issuers, issuer discovery, bounded JWKS caching, and a Docker price-lookup example. Ruby 3.4 and 4.0 are supported. The demo uses in-process responses and injected discovery; earlier Python fixtures cover only the overlapping draft profile. See [README](README.md), [CHANGELOG](CHANGELOG.md), and [Phase 1 research](research/phase1/).
+[v0.2.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.2.0) is published on [RubyGems](https://rubygems.org/gems/aauth/versions/0.2.0). It keeps the bodyless GET API and adds opt-in verification of signed JSON POST with Ed25519 and host-supplied atomic replay protection. The downloaded Gem matched the approved SHA-256 and passed five GET cases and four Python/Go POST fixtures on Ruby 3.4.13 and 4.0.10. See the [POST guide](docs/POST_INTEGRATION.md) and [quality evidence](docs/V0_2_0_RELEASE_EVIDENCE.md).
 
 ## Next action (P1)
 
-**Approve the verified v0.2.0 candidate before publication.**
-See the [quality evidence](docs/V0_2_0_RELEASE_EVIDENCE.md). Build and record
-the exact approved archive and SHA-256. RubyGems publication requires a
-separate maintainer decision. After publication, independently download and
-verify those bytes on both Ruby series, tag their exact commit, and update
-the public Docker pin and README. Until then the official Gem is v0.1.1.
-
-The design pins Protocol and Signature Keys draft 00; the 0.2.0 slice remains
-Ed25519-only. Recheck [upstream Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23)
-before any algorithm expansion. This is implementation readiness, not a claim
-that POST is available or interoperates today.
+**Design agent-side request signing for v0.3.0.** Pin the protocol baseline,
+specify the key and signing API, and agree on independent Python and Go
+verification cases before implementing it. Recheck
+[upstream Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23)
+before expanding beyond Ed25519. Treat live issuer and production-ingress
+checks as separate evidence; local fixture interoperability does not establish them.
 
 ## Completed P0 gate
 
@@ -43,7 +38,7 @@ that POST is available or interoperates today.
 | --- | --- | --- | --- |
 | v0.1.0 | — | Initial Agent Identity Access verification | Released |
 | v0.1.1 | P0 | Supported-profile validation and distribution hardening | Released and verified |
-| v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Quality-verified candidate; publication decision pending |
+| v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Released and verified |
 | v0.3.0 | P1 | Agent-side request signing SDK | Planned |
 | v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | Planned |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |
@@ -59,9 +54,9 @@ that POST is available or interoperates today.
 | P0 | Independent security review | Findings resolved or explicitly documented before release |
 | P0 | Specification gap review | Traceable requirements and supported-profile limitations |
 | P0 | Published Gem verification | Reproducible clean-install results |
-| P1 | POST and body verification | Supported requests verify integrity of the actual received body |
+| P1 (done in v0.2.0) | POST and body verification | Supported requests verify integrity of the actual received body |
 | Later | Signature algorithm expansion | Revisit upstream requirements before choosing ES256 or alternatives |
-| P1 | Replay protection | Decide policy, storage and concurrency semantics; document guarantees and limitations before enabling |
+| P1 (done in v0.2.0) | Replay protection | Decide policy, storage and concurrency semantics; document guarantees and limitations before enabling |
 | P1 | Agent-side signing | Documented sender API interoperable with independent implementations |
 | P2 | Rails integration example | Clear, safe adoption guidance without a Rails dependency in the core |
 | P2 | Live cross-language interoperability | Versioned evidence from controlled test environments |

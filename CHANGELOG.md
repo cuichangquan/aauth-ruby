@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-11)
 
 - Add opt-in JSON POST verification with signed Content-Digest and Content-Type,
   a shared atomic replay claim, and an immutable verified-body result.
