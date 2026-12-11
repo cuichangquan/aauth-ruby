@@ -1,0 +1,63 @@
+{
+  "source": "https://github.com/christian-posta/aauth-python-library/tree/d2950a29d866691e4143ad106250e54f14b5cc80",
+  "now": 1767225600,
+  "issuer": "https://provider.example",
+  "agent_id": "aauth:buyer@provider.example",
+  "jwks": {
+    "keys": [
+      {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "PW2NIqq67YmTMl2Nsfj58Iir_Hlc-NwQB516QSvFpy4",
+        "alg": "Ed25519",
+        "kid": "provider-1"
+      }
+    ]
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "authority": "shop.example",
+      "path": "/prices/tea",
+      "query": "?quantity=3",
+      "headers": {
+        "signature-input": "sig=(\"@method\" \"@authority\" \"@path\" \"@query\" \"signature-key\");created=1767225600",
+        "signature": "sig=:TXfvSNQj/qpMfcThyxX+uE6tdDvsZp4pMNHMCdilb8Hjy67XyrrixoyePOrR/p9rstoe7ID/8jqq0sXrD1ciCw==:",
+        "signature-key": "sig=jwt;jwt=\"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoicHJvdmlkZXItMSIsInR5cCI6ImFhLWFnZW50K2p3dCJ9.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJhYXV0aDpidXllckBwcm92aWRlci5leGFtcGxlIiwiZHdrIjoiYWF1dGgtYWdlbnQuanNvbiIsImp0aSI6ImI2ZGQ1ZjEwLWRjMzktNGJlZS1iOWFmLTgwZmI4ODE0Njk0MSIsImlhdCI6MTc2NzIyNTYwMCwiZXhwIjoxNzY3MjI3NDAwLCJjbmYiOnsiandrIjp7Imt0eSI6Ik9LUCIsImNydiI6IkVkMjU1MTkiLCJ4IjoiV1pobExBVk40cGUtZUJkRTMtdHUwbTYwSlI2WDdpZDFaSkRsR0J6N0pQTSIsImFsZyI6IkVkMjU1MTkifX19.y4S_r0O8U669q3IY4GL2SAMi2MzEWOu9RNx5tt7DRuEF8RZV641AAcWv17c4xuEzPlftqPM_USxre3WmplMiDw\""
+      }
+    },
+    {
+      "method": "GET",
+      "authority": "shop.example",
+      "path": "/prices/tea",
+      "query": "?quantity=4",
+      "headers": {
+        "signature-input": "sig=(\"@method\" \"@authority\" \"@path\" \"@query\" \"signature-key\");created=1767225600",
+        "signature": "sig=:Q+I27RomBQ10pctbApODgp9h59o/T5n9Pw9pM1OcO6E3MJzRqttJThWV4WXailO4kw1rKhg7dmTG5kLQXughBg==:",
+        "signature-key": "sig=jwt;jwt=\"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoicHJvdmlkZXItMSIsInR5cCI6ImFhLWFnZW50K2p3dCJ9.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJhYXV0aDpidXllckBwcm92aWRlci5leGFtcGxlIiwiZHdrIjoiYWF1dGgtYWdlbnQuanNvbiIsImp0aSI6ImI2ZGQ1ZjEwLWRjMzktNGJlZS1iOWFmLTgwZmI4ODE0Njk0MSIsImlhdCI6MTc2NzIyNTYwMCwiZXhwIjoxNzY3MjI3NDAwLCJjbmYiOnsiandrIjp7Imt0eSI6Ik9LUCIsImNydiI6IkVkMjU1MTkiLCJ4IjoiV1pobExBVk40cGUtZUJkRTMtdHUwbTYwSlI2WDdpZDFaSkRsR0J6N0pQTSIsImFsZyI6IkVkMjU1MTkifX19.y4S_r0O8U669q3IY4GL2SAMi2MzEWOu9RNx5tt7DRuEF8RZV641AAcWv17c4xuEzPlftqPM_USxre3WmplMiDw\""
+      }
+    },
+    {
+      "method": "GET",
+      "authority": "shop.example",
+      "path": "/prices/tea",
+      "query": "",
+      "headers": {
+        "signature-input": "sig=(\"@method\" \"@authority\" \"@path\" \"signature-key\");created=1767225600",
+        "signature": "sig=:n55u8Q1IhL35L6fjuDw7IAD+2vB2fAHUmAtGCpMWy0DaPHx6aR0AkZtz6vL0I9LygVOjOWFQ9fZFcPQdoZyEBg==:",
+        "signature-key": "sig=jwt;jwt=\"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoicHJvdmlkZXItMSIsInR5cCI6ImFhLWFnZW50K2p3dCJ9.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJhYXV0aDpidXllckBwcm92aWRlci5leGFtcGxlIiwiZHdrIjoiYWF1dGgtYWdlbnQuanNvbiIsImp0aSI6ImI2ZGQ1ZjEwLWRjMzktNGJlZS1iOWFmLTgwZmI4ODE0Njk0MSIsImlhdCI6MTc2NzIyNTYwMCwiZXhwIjoxNzY3MjI3NDAwLCJjbmYiOnsiandrIjp7Imt0eSI6Ik9LUCIsImNydiI6IkVkMjU1MTkiLCJ4IjoiV1pobExBVk40cGUtZUJkRTMtdHUwbTYwSlI2WDdpZDFaSkRsR0J6N0pQTSIsImFsZyI6IkVkMjU1MTkifX19.y4S_r0O8U669q3IY4GL2SAMi2MzEWOu9RNx5tt7DRuEF8RZV641AAcWv17c4xuEzPlftqPM_USxre3WmplMiDw\""
+      }
+    },
+    {
+      "method": "GET",
+      "authority": "shop.example",
+      "path": "/prices/tea",
+      "query": "?sku=tea%2Fleaf&tag=first&tag=second&quantity=3",
+      "headers": {
+        "signature-input": "sig=(\"@method\" \"@authority\" \"@path\" \"@query\" \"signature-key\");created=1767225600",
+        "signature": "sig=:Grr1mQeTCOaTGrd53c/J6aTHQxpMkX09TCFN7TQQG07s86wTIGFSfvierU8klNQZIrone0nHVqmqB7Pc3HWHCQ==:",
+        "signature-key": "sig=jwt;jwt=\"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoicHJvdmlkZXItMSIsInR5cCI6ImFhLWFnZW50K2p3dCJ9.eyJpc3MiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUiLCJzdWIiOiJhYXV0aDpidXllckBwcm92aWRlci5leGFtcGxlIiwiZHdrIjoiYWF1dGgtYWdlbnQuanNvbiIsImp0aSI6ImI2ZGQ1ZjEwLWRjMzktNGJlZS1iOWFmLTgwZmI4ODE0Njk0MSIsImlhdCI6MTc2NzIyNTYwMCwiZXhwIjoxNzY3MjI3NDAwLCJjbmYiOnsiandrIjp7Imt0eSI6Ik9LUCIsImNydiI6IkVkMjU1MTkiLCJ4IjoiV1pobExBVk40cGUtZUJkRTMtdHUwbTYwSlI2WDdpZDFaSkRsR0J6N0pQTSIsImFsZyI6IkVkMjU1MTkifX19.y4S_r0O8U669q3IY4GL2SAMi2MzEWOu9RNx5tt7DRuEF8RZV641AAcWv17c4xuEzPlftqPM_USxre3WmplMiDw\""
+      }
+    }
+  ]
+}
