@@ -14,13 +14,13 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Next action (P1)
 
-**Implement signed Content-Digest verification on the intake foundation.**
-Fixed method rules and bounded immutable snapshots are prepared; the public
-verifier still accepts only its existing GET profile. Next, parse and compare
-the signed body digest against the same snapshot, then integrate the complete
-proof and shared replay claim. Do not expose a public POST success path before
-both gates pass. See the [POST design](docs/V0_2_0_POST_DESIGN.md) and add
-independent Python/Go fixtures and two-Ruby Docker verification.
+**Integrate POST signature coverage and the shared replay gate.**
+The internal intake and Content-Digest check now bind the original body
+snapshot and preserve the plain field values for signing. Next, use the selected
+Signature-Input and existing issuer/token/signature checks to bind those fields,
+then implement atomic replay admission. Do not expose a public POST success
+path before both gates pass. See the [POST design](docs/V0_2_0_POST_DESIGN.md)
+and add independent Python/Go fixtures and two-Ruby Docker verification.
 
 The design pins Protocol and Signature Keys draft 00; the 0.2.0 slice remains
 Ed25519-only. Recheck [upstream Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23)
@@ -44,7 +44,7 @@ that POST is available or interoperates today.
 | --- | --- | --- | --- |
 | v0.1.0 | — | Initial Agent Identity Access verification | Released |
 | v0.1.1 | P0 | Supported-profile validation and distribution hardening | Released and verified |
-| v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Internal intake foundation; body proof and replay next |
+| v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Internal intake and digest check; signature binding and replay next |
 | v0.3.0 | P1 | Agent-side request signing SDK | Planned |
 | v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | Planned |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |
