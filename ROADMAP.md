@@ -14,14 +14,12 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Next action (P1)
 
-**Wire and independently review the opt-in POST API and ingress guidance.**
-Internal POST verification requires an injected atomic replay claim before
-returning an internal admission result. The [isolated PostgreSQL probe](examples/post_replay_store/)
-checks contenders against one database; it is not a production store.
-Add the configured public result/API, document and test ingress constraints,
-and review before enabling any public success path. Keep the public verifier
-GET-only until those gates pass. Independent Python/Go fixtures and
-deployment-specific ingress evidence remain release gates.
+**Independently review and verify the complete opt-in POST profile.**
+The opt-in POST API and [ingress/application guide](docs/POST_INTEGRATION.md)
+are implemented for source review. Run independent Python/Go fixtures,
+prove the raw request contract on a named ingress and review the complete
+implementation and adapter before preparing a release. GET remains unchanged;
+the released Gem is still v0.1.1.
 
 The design pins Protocol and Signature Keys draft 00; the 0.2.0 slice remains
 Ed25519-only. Recheck [upstream Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23)
@@ -45,7 +43,7 @@ that POST is available or interoperates today.
 | --- | --- | --- | --- |
 | v0.1.0 | — | Initial Agent Identity Access verification | Released |
 | v0.1.1 | P0 | Supported-profile validation and distribution hardening | Released and verified |
-| v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Internal proof and replay gate; public API and integration verification next |
+| v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Opt-in API candidate; independent and ingress verification next |
 | v0.3.0 | P1 | Agent-side request signing SDK | Planned |
 | v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | Planned |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |

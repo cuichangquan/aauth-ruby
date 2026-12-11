@@ -8,6 +8,8 @@ require_relative "issuer_keys"
 require_relative "request_policy"
 require_relative "post_admission"
 require_relative "post_replay_gate"
+require_relative "post_profile"
+require_relative "post_result"
 
 module AAuth
   Result = Data.define(:issuer, :agent_id, :error, :response_headers) do
@@ -93,7 +95,7 @@ module AAuth
     # clock returns a Time or epoch seconds. transport is for trusted
     # integration/test code; supplying it replaces the built-in HTTPS guard.
     # revoked, if supplied, is a local callable taking (issuer, token_id).
-    def initialize(trusted_issuers:, transport: nil, clock: nil, monotonic_clock: nil, revoked: nil)
+    def initialize(trusted_issuers:, transport: nil, clock: nil, monotonic_clock: nil, revoked: nil, post: nil)
       unless trusted_issuers.is_a?(Array) && !trusted_issuers.empty? &&
              trusted_issuers.all? { |value| IssuerKeys.valid_issuer?(value) }
         raise ArgumentError, "trusted_issuers must contain HTTPS server identifiers"
@@ -101,6 +103,12 @@ module AAuth
 
       raise ArgumentError, "too many trusted issuers" if trusted_issuers.uniq.size > IssuerKeys::MAX_ISSUERS
 
+      unless post.nil? || post.instance_of?(PostProfile)
+        raise ArgumentError, "post must be an AAuth::PostProfile or nil"
+      end
+
+      @post = post
+      @post_replay_gate = PostReplayGate.new(store: post.replay_store, namespace: post.replay_namespace) if post
       @trusted_issuers = trusted_issuers.map { |value| value.dup.freeze }.uniq.freeze
       @clock = clock || -> { Time.now }
       @revoked = revoked
@@ -133,6 +141,23 @@ module AAuth
       error_result(Rejection.new(:invalid_signature))
     end
 
+    # The adapter provides trusted ingress metadata and pre-bounded raw bytes.
+    # The returned identity and body are for host authorization, not permission.
+    def verify_post_request(method:, authority:, target:, headers:, body:)
+      return PostResult.new(error: :post_disabled, response_headers: EMPTY) unless @post
+
+      outcome = verify_post_admission(replay_gate: @post_replay_gate,
+                                      method: method, authority: authority, target: target,
+                                      headers: headers, body: body, max_body_bytes: @post.max_body_bytes)
+      if outcome.is_a?(ReplayAccepted)
+        proof = outcome.proof
+        PostResult.new(error: nil, response_headers: EMPTY,
+                       issuer: proof.issuer, agent_id: proof.agent_id, verified_body: proof.snapshot.body)
+      else
+        PostResult.new(error: outcome.error, response_headers: outcome.response_headers)
+      end
+    end
+
     private
 
     # Not a public entry point: proof must be followed by a shared replay claim
@@ -157,7 +182,7 @@ module AAuth
       PostProof.new(issuer: issuer, agent_id: subject, snapshot: snapshot, body_digest: body_integrity.digest,
                     key: key, params: params, token_expires: token_expires, token_not_before: token_not_before)
     rescue Rejection => error
-      error_result(error)
+      post_error_result(error)
     rescue PostAdmission::Rejection => error
       failure(error.code)
     rescue PostBodyIntegrity::Rejection => error
@@ -165,14 +190,14 @@ module AAuth
     rescue IssuerKeys::Unavailable
       failure(:key_unavailable)
     rescue IssuerKeys::InvalidIssuer => error
-      error_result(Rejection.new(error.code))
+      post_error_result(Rejection.new(error.code))
     rescue Fast::SFV::ParseError
       error_result(Rejection.new(:invalid_input))
     rescue OpenSSL::PKey::PKeyError
       error_result(Rejection.new(:invalid_signature))
     end
 
-    # Internal integration. No public POST entry point or result is wired here.
+    # Internal integration; only a successful replay claim can reach the public result.
     def verify_post_admission(replay_gate:, **request)
       return failure(:replay_unavailable) unless replay_gate.instance_of?(PostReplayGate)
 
@@ -408,10 +433,16 @@ module AAuth
       Result.new(issuer: nil, agent_id: nil, error: code, response_headers: headers.transform_values(&:freeze).freeze)
     end
 
-    def error_result(error)
+    def post_error_result(error)
+      # Keep the local diagnostic, but use the published JWT wire error on POST.
+      wire_code = error.code == :invalid_issuer ? :invalid_jwt : error.code
+      error_result(error, wire_code: wire_code)
+    end
+
+    def error_result(error, wire_code: error.code)
       return failure(error.code) if error.code == :unsupported_request
 
-      fields = {"Signature-Error" => "error=#{error.code}"}
+      fields = {"Signature-Error" => "error=#{wire_code}"}
       if error.required
         fields["Signature-Error"] += ", required_input=(#{error.required.map(&:inspect).join(' ')})"
       end

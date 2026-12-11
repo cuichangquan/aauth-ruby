@@ -12,12 +12,15 @@ module AAuth
     INCLUSIVE_MARGIN = 1
     NAMESPACE = /\A[!-~]{1,128}\z/n
 
-    def initialize(store:, namespace:)
+    def self.validate_configuration!(store, namespace)
       unless store.respond_to?(:claim) && namespace.instance_of?(String) &&
              namespace.bytesize.between?(1, 128) && NAMESPACE.match?(namespace.b)
         raise ArgumentError, "a claim store and a 1–128 byte printable ASCII replay namespace are required"
       end
+    end
 
+    def initialize(store:, namespace:)
+      self.class.validate_configuration!(store, namespace)
       @store = store
       @namespace = namespace.b.freeze
       freeze

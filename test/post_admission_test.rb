@@ -96,7 +96,6 @@ class PostAdmissionTest < Minitest::Test
     calls = []
     verifier = AAuth::Verifier.new(trusted_issuers: ["https://provider.example"],
                                    transport: ->(url) { calls << url })
-    refute_respond_to verifier, :verify_post_request
     result = verifier.verify_request(method: "POST", authority: "shop.example", target: "/tea",
                                      headers: {"Content-Type" => "application/json"}, body: '{"tea":1}')
     assert_equal :unsupported_request, result.error
