@@ -1,0 +1,11 @@
+**
+!aauth.gemspec
+!lib
+!lib/**
+!README.md
+!README.ja.md
+!CHANGELOG.md
+!LICENSE*
+!examples
+!examples/price_lookup
+!examples/price_lookup/demo.rb

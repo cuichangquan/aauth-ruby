@@ -1,0 +1,295 @@
+# frozen_string_literal: true
+
+require "base64"
+require "fast/sfv"
+require "json"
+require "openssl"
+require_relative "issuer_keys"
+
+module AAuth
+  Result = Data.define(:issuer, :agent_id, :error, :response_headers) do
+    def success? = error.nil?
+  end
+
+  # Verifies a deliberately narrow HTTPS Agent Identity Access request profile.
+  class Verifier
+    CREDENTIAL_FIELDS = %w[signature-key signature-input signature].freeze
+    COMPONENTS = %w[@method @authority @path signature-key].freeze
+    B64URL = /\A[A-Za-z0-9_-]+\z/
+    HOST_LABEL = /\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\z/
+    TARGET = /\A\/(?:[A-Za-z0-9._~!$&'()*+,;=:@\/?-]|%[0-9A-Fa-f]{2})*\z/
+    SF_STRING_LITERAL = /"(?:[^"\\]|\\["\\])*"/
+    WINDOW = 60
+    MAX_TARGET = 8192
+    MAX_FIELD = 16_384
+    MAX_TOKEN = 8192
+    EMPTY = {}.freeze
+
+    class Rejection < StandardError
+      attr_reader :code, :required
+
+      def initialize(code, required = nil)
+        @code = code
+        @required = required
+        super(code.to_s)
+      end
+    end
+    private_constant :Rejection
+
+    class UniqueObject < Hash
+      def []=(key, value)
+        raise JSON::ParserError, "duplicate member" if key?(key)
+
+        super
+      end
+    end
+    private_constant :UniqueObject
+
+    # clock returns a Time or epoch seconds. transport is for trusted
+    # integration/test code; supplying it replaces the built-in HTTPS guard.
+    # revoked, if supplied, is a local callable taking (issuer, token_id).
+    def initialize(trusted_issuers:, transport: nil, clock: nil, monotonic_clock: nil, revoked: nil)
+      unless trusted_issuers.is_a?(Array) && !trusted_issuers.empty? &&
+             trusted_issuers.all? { |value| IssuerKeys.valid_issuer?(value) }
+        raise ArgumentError, "trusted_issuers must contain HTTPS server identifiers"
+      end
+
+      raise ArgumentError, "too many trusted issuers" if trusted_issuers.uniq.size > IssuerKeys::MAX_ISSUERS
+
+      @trusted_issuers = trusted_issuers.map { |value| value.dup.freeze }.uniq.freeze
+      @clock = clock || -> { Time.now }
+      @revoked = revoked
+      @issuer_keys = IssuerKeys.new(transport: transport, monotonic_clock: monotonic_clock)
+    end
+
+    def verify_request(method:, authority:, target:, headers:, body: nil)
+      reject(:unsupported_request) unless
+        method == "GET" && (body.nil? || body == "") &&
+        target.is_a?(String) && target.bytesize <= MAX_TARGET && target.ascii_only? && TARGET.match?(target)
+
+      host = normalize_authority(authority)
+      path, delimiter, query = target.partition("?")
+      fields = credential_fields(headers)
+      return failure(:challenge, "AAuth-Requirement" => "requirement=agent-token") if fields.empty?
+
+      required = delimiter.empty? ? COMPONENTS : COMPONENTS + ["@query"]
+      input, signature, compact = decode_envelope(fields, required)
+      check_time(input.params, now)
+      issuer, subject, jti, expires, key, kid = agent_token(compact)
+      values = {"@method" => method, "@authority" => host, "@path" => path,
+                "@query" => "?#{query}", "signature-key" => fields.fetch("signature-key").strip}
+      if input.params.key?("keyid")
+        keyid = input.params.fetch("keyid")
+        reject(:invalid_key) unless sf_string?(keyid) && !keyid.empty? && keyid == kid
+      end
+
+      lines = input.items.map { |item| "#{item}: #{values.fetch(item.value)}" }
+      base = (lines << "\"@signature-params\": #{input}").join("\n")
+      reject(:invalid_signature) unless key.verify(nil, signature, base)
+
+      final_time = now
+      reject(:expired_jwt) unless expires > final_time
+      check_time(input.params, final_time)
+      reject(:revoked_jwt) if @revoked&.call(issuer.freeze, jti.freeze)
+      Result.new(issuer: issuer.freeze, agent_id: subject.freeze, error: nil, response_headers: EMPTY)
+    rescue Rejection => error
+      error_result(error)
+    rescue IssuerKeys::Unavailable
+      failure(:key_unavailable)
+    rescue IssuerKeys::InvalidIssuer => error
+      error_result(Rejection.new(error.code))
+    rescue Fast::SFV::ParseError
+      error_result(Rejection.new(:invalid_input))
+    rescue OpenSSL::PKey::PKeyError
+      error_result(Rejection.new(:invalid_signature))
+    end
+
+    private
+
+    def normalize_authority(value)
+      reject(:unsupported_request) unless value.is_a?(String) && value.bytesize <= 260 && value.ascii_only?
+      host, colon, port = value.downcase.partition(":")
+      labels = host.split(".", -1)
+      reject(:unsupported_request) unless !labels.empty? && labels.all? { |label| HOST_LABEL.match?(label) }
+      return host if colon.empty?
+
+      reject(:unsupported_request) unless /\A[1-9][0-9]{0,4}\z/.match?(port) && port.to_i <= 65_535
+      port == "443" ? host : "#{host}:#{port}"
+    end
+
+    def credential_fields(headers)
+      reject(:invalid_input) unless headers.is_a?(Hash) && headers.size <= 256
+
+      headers.each_with_object({}) do |(name, value), fields|
+        next unless name.is_a?(String) && name.ascii_only? && name.bytesize <= 32
+
+        field = name.downcase
+        next unless CREDENTIAL_FIELDS.include?(field)
+
+        reject(:invalid_input) if fields.key?(field) || !value.is_a?(String) ||
+                                  value.bytesize > MAX_FIELD || !/\A[\x09\x20-\x7e]*\z/n.match?(value.b)
+
+        fields[field] = value
+      end
+    end
+
+    def dictionary(value)
+      parsed = Fast::SFV.parse_dict(value)
+      # RFC 9651 collapses duplicate labels. This profile rejects ambiguity
+      # before selection. In a parsed field commas outside strings delimit entries.
+      reject(:invalid_input) unless value.gsub(SF_STRING_LITERAL, "").count(",") + 1 == parsed.size
+      parsed
+    end
+
+    def selected_params_unique?(field, label, expected)
+      member = field.gsub(SF_STRING_LITERAL, "").split(",").find do |part|
+        part.lstrip.match?(/\A#{Regexp.escape(label)}(?:=|;|\s|\z)/)
+      end
+      member && member.count(";") == expected
+    end
+
+    def decode_envelope(fields, required)
+      reject(:invalid_signature) unless fields.size == CREDENTIAL_FIELDS.size
+      key_dict = dictionary(fields.fetch("signature-key"))
+      reject(:invalid_signature) unless key_dict.size == 1
+      label, entry = key_dict.first
+      input = dictionary(fields.fetch("signature-input"))[label]
+      signature = dictionary(fields.fetch("signature"))[label]
+      reject(:invalid_signature) unless
+        input.is_a?(Fast::SFV::InnerList) && signature.is_a?(Fast::SFV::Item) &&
+        signature.value.instance_of?(String) && signature.value.encoding == Encoding::BINARY &&
+        signature.params.empty? && signature.value.bytesize == 64
+      reject(:invalid_input) unless entry.is_a?(Fast::SFV::Item) && entry.value.is_a?(Fast::SFV::Token)
+      reject(:unsupported_scheme) unless entry.value == "jwt"
+
+      compact = entry.params["jwt"]
+      reject(:invalid_jwt) unless sf_string?(compact) && compact.bytesize <= MAX_TOKEN
+      reject(:invalid_input) unless selected_params_unique?(fields.fetch("signature-key"), label, entry.params.size) &&
+                                    selected_params_unique?(fields.fetch("signature-input"), label, input.params.size)
+
+      allowed = COMPONENTS + ["@query"]
+      components = input.items.map do |item|
+        reject(:invalid_input, required) unless item.params.empty? && sf_string?(item.value) && allowed.include?(item.value)
+        item.value
+      end
+      reject(:invalid_input, required) unless components.uniq == components && (required - components).empty?
+      [input, signature.value, compact]
+    end
+
+    def check_time(params, at)
+      created = params["created"]
+      expires = params["expires"]
+      reject(:invalid_signature) unless created.is_a?(Integer) &&
+                                    (!params.key?("expires") || (expires.is_a?(Integer) && expires >= created))
+      reject(:clock_skew) if created > at + WINDOW
+      reject(:invalid_signature) if created < at - WINDOW || (expires && expires <= at)
+    end
+
+    def agent_token(compact)
+      parts = compact.split(".", -1)
+      reject(:invalid_jwt) unless parts.size == 3
+      protected, payload, raw = parts
+      header = json_object(decode64(protected, :invalid_jwt))
+      claims = json_object(decode64(payload, :invalid_jwt))
+      signature = decode64(raw, :invalid_jwt)
+      reject(:invalid_jwt) unless header["typ"] == "aa-agent+jwt" && identifier?(header["kid"]) &&
+                                  !header.key?("crit") && !header.key?("b64") &&
+                                  signature.bytesize == 64 && claims["dwk"] == "aauth-agent.json"
+      reject(:unsupported_algorithm) unless header["alg"] == "Ed25519"
+
+      issuer, agent, jti, iat, expires = claims.values_at("iss", "sub", "jti", "iat", "exp")
+      reject(:invalid_issuer) unless @trusted_issuers.include?(issuer)
+      domain = issuer.delete_prefix("https://")
+      reject(:invalid_jwt) unless agent_identifier?(agent, domain) && identifier?(jti) &&
+                                  iat.is_a?(Integer) && expires.is_a?(Integer) &&
+                                  (!claims.key?("ps") || IssuerKeys.valid_issuer?(claims["ps"])) &&
+                                  (!claims.key?("parent_agent") || agent_identifier?(claims["parent_agent"], domain))
+      reject(:expired_jwt) unless expires > now
+
+      confirmation = claims["cnf"]
+      reject(:invalid_key) unless confirmation.is_a?(Hash)
+      jwk = confirmation["jwk"]
+      request_key = ed25519_key(jwk)
+      kid = header.fetch("kid")
+      verifying_key = @issuer_keys.resolve(issuer, kid)
+      reject(:unknown_key) unless verifying_key
+      signing_input = "#{protected}.#{payload}"
+      unless ed25519_key(verifying_key).verify(nil, signature, signing_input)
+        rotated = @issuer_keys.resolve(issuer, kid, refresh: true)
+        reject(:unknown_key) unless rotated
+        reject(:invalid_jwt) unless ed25519_key(rotated).verify(nil, signature, signing_input)
+      end
+
+      [issuer, agent, jti, expires, request_key, jwk["kid"]]
+    rescue JSON::ParserError, OpenSSL::PKey::PKeyError
+      reject(:invalid_jwt)
+    end
+
+    def json_object(bytes)
+      json = bytes.dup.force_encoding(Encoding::UTF_8)
+      reject(:invalid_jwt) unless json.valid_encoding?
+      object = JSON.parse(json, object_class: UniqueObject, allow_duplicate_key: false, max_nesting: 16)
+      reject(:invalid_jwt) unless object.is_a?(Hash)
+      object
+    end
+
+    def ed25519_key(jwk)
+      reject(:invalid_key) unless jwk.is_a?(Hash)
+      reject(:unsupported_algorithm) unless jwk["alg"] == "Ed25519"
+      reject(:invalid_key) unless
+        jwk.values_at("kty", "crv") == %w[OKP Ed25519] && !jwk.key?("d") &&
+        (!jwk.key?("kid") || identifier?(jwk["kid"])) &&
+        (!jwk.key?("use") || jwk["use"] == "sig") &&
+        (!jwk.key?("key_ops") || jwk["key_ops"] == ["verify"])
+
+      raw = decode64(jwk["x"], :invalid_key)
+      reject(:invalid_key) unless raw.bytesize == 32
+      spki = OpenSSL::ASN1::Sequence.new([
+        OpenSSL::ASN1::Sequence.new([OpenSSL::ASN1::ObjectId.new("1.3.101.112")]),
+        OpenSSL::ASN1::BitString.new(raw)
+      ])
+      OpenSSL::PKey.read(spki.to_der)
+    end
+
+    def decode64(value, error)
+      reject(error) unless value.is_a?(String) && value.ascii_only? && B64URL.match?(value)
+      raw = Base64.urlsafe_decode64(value)
+      reject(error) unless Base64.urlsafe_encode64(raw, padding: false) == value
+      raw
+    rescue ArgumentError
+      reject(error)
+    end
+
+    def agent_identifier?(value, domain)
+      value.is_a?(String) && value.ascii_only? &&
+        /\Aaauth:[A-Za-z0-9_.+\-]{1,255}@#{Regexp.escape(domain)}\z/.match?(value)
+    end
+
+    def identifier?(value)
+      value.is_a?(String) && value.valid_encoding? && !value.empty? && value.bytesize <= 255 &&
+        !/[[:cntrl:]]/.match?(value)
+    end
+
+    def sf_string?(value) = value.instance_of?(String) && value.encoding != Encoding::BINARY
+
+    def now = @clock.call.to_i
+
+    def reject(code, required = nil) = raise(Rejection.new(code, required))
+
+    def failure(code, headers = EMPTY)
+      Result.new(issuer: nil, agent_id: nil, error: code, response_headers: headers.transform_values(&:freeze).freeze)
+    end
+
+    def error_result(error)
+      return failure(error.code) if error.code == :unsupported_request
+
+      fields = {"Signature-Error" => "error=#{error.code}"}
+      if error.required
+        fields["Signature-Error"] += ", required_input=(#{error.required.map(&:inspect).join(' ')})"
+      end
+      fields["Accept-Signature-Scheme"] = "jwt" if error.code == :unsupported_scheme
+      fields["Accept-Signature-Alg"] = "Ed25519" if error.code == :unsupported_algorithm
+      failure(error.code, fields)
+    end
+  end
+end
