@@ -9,6 +9,7 @@ COPY . .
 RUN gem build aauth.gemspec --output /tmp/aauth-candidate.gem
 
 FROM base AS candidate
+ENV AAUTH_RUN_POST_DEMO=1
 RUN --mount=type=bind,from=package,source=/tmp/aauth-candidate.gem,target=/tmp/aauth-candidate.gem \
     gem install --no-document --clear-sources --source https://rubygems.org /tmp/aauth-candidate.gem
 
@@ -19,4 +20,4 @@ RUN gem install --no-document --clear-sources --source https://rubygems.org aaut
 FROM ${AAUTH_INSTALL_SOURCE} AS demo
 COPY examples/price_lookup/demo.rb /demo/demo.rb
 USER nobody
-CMD ["ruby", "/demo/demo.rb"]
+CMD ["sh", "-ec", "ruby /demo/demo.rb; if [ \"$AAUTH_RUN_POST_DEMO\" = 1 ]; then ruby -raauth -e 'exec \"ruby\", File.join(Gem.loaded_specs.fetch(\"aauth\").full_gem_path, \"examples/post_wire/demo.rb\")'; fi"]

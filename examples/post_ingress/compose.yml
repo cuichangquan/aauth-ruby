@@ -1,0 +1,25 @@
+services:
+  origin:
+    build:
+      context: .
+      args:
+        RUBY_VERSION: ${RUBY_VERSION:-3.4.13}
+    volumes:
+      - ../..:/src:ro
+    networks: [isolated]
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s=require('node:net').connect(8443,'127.0.0.1',()=>{s.destroy()}); s.on('error',()=>process.exit(1))"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  proxy:
+    image: haproxy:3.0-bookworm
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      origin:
+        condition: service_healthy
+    networks: [isolated]
+networks:
+  isolated:
+    internal: true

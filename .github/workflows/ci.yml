@@ -41,6 +41,7 @@ jobs:
           gem install --no-document --install-dir "$package_dir/installed" --clear-sources --source https://rubygems.org "$artifact"
           cd "$package_dir"
           GEM_HOME="$package_dir/installed" GEM_PATH="$package_dir/installed" ruby "installed/gems/aauth-$version/examples/price_lookup/demo.rb"
+          GEM_HOME="$package_dir/installed" GEM_PATH="$package_dir/installed" ruby "installed/gems/aauth-$version/examples/post_wire/demo.rb"
 
   docker:
     name: Docker installed-Gem demo
@@ -50,5 +51,5 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - name: Run five price-lookup cases
+      - name: Run installed GET and POST fixture cases
         run: docker compose -f examples/price_lookup/compose.yml run --build --rm demo
