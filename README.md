@@ -92,7 +92,7 @@ trusted-ingress requirements. Omit `AAUTH_INSTALL_SOURCE=rubygems` from the
 Docker command to test the locally built candidate with GET and the independent
 Python/Go POST fixtures. That mode does not publish or use a live issuer.
 
-## Profile and limits
+## Published v0.1.1 profile and limits
 
 - API-side **Agent Identity Access** from [AAuth Protocol 1.0 draft 00](https://openid.net/specs/aauth-protocol-1_0-00.html) and [OpenID Signature Keys 1.0 draft 00](https://openid.net/specs/openid-signature-keys-1_0-00.html): bodyless GET, Ed25519 only, and an explicit list of trusted HTTPS issuers. This draft profile is not a claim of full AAuth conformance.
 - Supported HTTP signature components are `@method`, `@authority`, `@path`, `@query`, and `signature-key`, without component parameters. Query coverage is required when the request target includes a query.
