@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "request_policy"
+require_relative "post_body_integrity"
 
 module AAuth
   # Internal preparation only. An admitted request has not been authenticated.
@@ -42,6 +43,9 @@ module AAuth
           RequestPolicy.post_components(query_present: target.include?("?"))
         freeze
       end
+
+      # A matching body digest is not an authenticated request.
+      def check_body_integrity = PostBodyIntegrity.check(self)
 
       def inspect = "#<#{self.class} unauthenticated>"
       alias_method :to_s, :inspect
