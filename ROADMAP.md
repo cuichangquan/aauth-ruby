@@ -14,7 +14,7 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Next action (P1)
 
-**Implement the first slice of the [reviewed POST design](docs/V0_2_0_POST_DESIGN.md).**
+**Implement the first slice of the [reviewed POST design](docs/V0_2_0_POST_DESIGN.md) ([design PR #6](https://github.com/cuichangquan/aauth-ruby/pull/6)).**
 Extract fixed verification policies, add bounded body/header admission and an
 immutable snapshot, and preserve all v0.1.1 GET behavior. Do not enable POST
 success until signed Content-Digest and shared replay-claim gates both pass.

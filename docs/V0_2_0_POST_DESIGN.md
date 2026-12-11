@@ -29,7 +29,8 @@ at lookup. Use these immutable published texts with [RFC 9421](https://www.rfc-e
 [RFC 9530](https://www.rfc-editor.org/rfc/rfc9530.html),
 [RFC 9651](https://www.rfc-editor.org/rfc/rfc9651.html),
 [RFC 9110 §6.4](https://www.rfc-editor.org/rfc/rfc9110.html#section-6.4) and
-[RFC 7638](https://www.rfc-editor.org/rfc/rfc7638.html); do not track editor main
+[RFC 7638](https://www.rfc-editor.org/rfc/rfc7638.html) /
+[RFC 8037](https://www.rfc-editor.org/rfc/rfc8037.html); do not track editor main
 implicitly. Recheck publication and the decision below before implementation and before release.
 
 | Rule or source | v0.1.1 | v0.2.0 mapping |
@@ -40,8 +41,11 @@ implicitly. Recheck publication and the decision below before implementation and
 | AAuth §§11.3.3.2, 11.3.4.2 | Signature creation/expiry and JWT times checked; no replay claim. | Honor expiry and window; nonce remains optional. SDK deployment policy requires one shared atomic replay claim for POST using the draft tuple, with conservatively retained claims. |
 | AAuth §11.3.1; [Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23), [#5](https://github.com/openid/aauth-protocol/issues/5) and [#20](https://github.com/openid/aauth-protocol/issues/20) | Ed25519 only. Draft 00 requires Ed25519 implementation and recommends ES256; SDK explicitly does not claim the whole profile. | PR #23 was open on 2026-12-11, proposing ML-DSA-65/RS256 by role and key changes with token refresh. It is not an adopted spec. Keep Ed25519; make any new algorithm a separate reviewed decision with independent proof fixtures rather than bundling it into body handling. |
 
-The review did not identify a newer published WG baseline. Editor activity is
-not draft adoption. [Open PR #24](https://github.com/openid/aauth-protocol/pull/24)
+The review did not identify a newer published WG baseline. The WG texts
+transition from the contributed IETF Protocol -11 / Signature Keys -09
+lineage (Protocol also incorporates -12 editor changes); registry identifiers
+and several other details changed, so older library versions are evidence
+only for pinned overlapping behavior. Editor activity is not draft adoption. [Open PR #24](https://github.com/openid/aauth-protocol/pull/24)
 proposes a publication-side JWKS grease entry; keep v0.1.1's mixed-JWKS
 regression rather than broadening supported algorithms. [Issue #21](https://github.com/openid/aauth-protocol/issues/21)
 concerns signer algorithm selection, not this receiver feature.
@@ -93,8 +97,10 @@ result = verifier.verify_post_request(
   `response_headers`, `issuer`, `agent_id`, `verified_body`, `content_type`.
   Identity and content are nil on all failures; on success bytes are a frozen
   binary snapshot and media type is the validated canonical `application/json`.
-  Use explicit accessors and redacted `inspect`/pretty-print; do not auto-serialize
-  body, make an implicit hash, or log result inputs. Returning the bytes does not
+  Use a small frozen class with explicit accessors and frozen nested metadata.
+  Redact `inspect`/pretty-print; do not provide automatic serialization, a
+  generated `to_h`, or pattern deconstruction that exposes body bytes. Do not
+  log result inputs or pass results to generic serializers. Returning the bytes does not
   authorize a command and does not validate a JSON schema.
 - The trusted HTTPS ingress authenticates effective authority/configuration,
   supplies the exact effective method/raw target and the de-framed message content,
@@ -112,12 +118,25 @@ result = verifier.verify_post_request(
   guarantee all raw wire metadata. Never substitute a reconstructed route, Rails
   params, or a reserialized JSON body. If the contract cannot be met, don't enable
   POST. After success parse only `verified_body`, once, with a fixed UTF-8 JSON
-  policy and application size/schema/authorization checks; middleware that
-  bypasses that handoff is outside support.
+  policy (reject invalid UTF-8 and duplicate members in the reference example)
+  shared by authorization, schema validation and execution. Routing and all inputs
+  that can change resource, tenant, operation, preconditions, policy, parser, or
+  idempotency must agree with verified method, authority and exact target, derive
+  from the verified bytes, or come from explicitly trusted fixed policy or
+  independently authenticated context. Unsigned method or route overrides,
+  Idempotency-Key, If-Match, cookies or forwarded metadata cannot silently
+  choose protected semantics; put any business operation ID inside verified JSON.
+  A host may authorize after checking route and verified identity, then apply
+  payload-dependent policy to the single parsed snapshot before execution.
+  Middleware that bypasses that handoff is outside support.
 
 ## 4. Verification pipeline and error contract
 
 1. Check profile, trusted metadata shape, type and limits before allocation/I/O.
+   Reuse existing 8,192-byte target, 256 header entries, and 16,384-byte
+   credential-field ceilings; cap Content-Type and Content-Digest at 256 bytes
+   each before copying or parsing. Header names and security-sensitive values
+   must be ASCII and valid for their grammar; retain header provenance.
    Host caps the stream before buffering, reads at most limit + 1, and treats
    premature end or framing/size mismatch as denial. Default body cap 64 KiB;
    explicit lower or higher bounded cap up to 1 MiB. Reject nil/empty, IO,
@@ -128,66 +147,92 @@ result = verifier.verify_post_request(
    snapshot lengths before use. Caller must not mutate inputs during intake.
    Preserve octets after HTTP framing removal, before entity transformations:
    no transcoding, decompression, whitespace edits or normalization.
-3. Parse the singleton Content-Type, accept the bare ASCII case-insensitive
-   media type `application/json` with surrounding HTTP OWS only, no parameters.
-   For Content-Digest accept one `sha-256` member with a well-formed padded
+3. If present, parse the singleton Content-Type: bare ASCII case-insensitive
+   `application/json`, edge HTTP OWS (SP/HTAB) only, no parameters. Reject other
+   control bytes before deriving any field value. If all three credential headers
+   are absent, first require a supported Content-Type and return the existing
+   Agent Token challenge on otherwise admitted input, even without a digest. Partial or malformed credentials never fall
+   through to an unsigned challenge; retain existing signed-input errors.
+4. Validate coverage before digest interpretation: both body fields must be
+   present and covered exactly once. For POST require signed `@query` iff the
+   raw target contains a query delimiter, including a literal trailing `?`;
+   reject `@query` on a delimiter-free target. This makes absent vs empty
+   distinct through the signed component list even though both can serialize
+   as `?` under [RFC 9421 §2.2.7](https://www.rfc-editor.org/rfc/rfc9421.html#section-2.2.7).
+   Use the same selected Signature-Input and frozen target for proof and key
+   derivation. Map missing/extra query coverage to `:invalid_input` and compute
+   `required_input` for that target. This is a strict local subset; GET is unchanged.
+5. For Content-Digest accept one `sha-256` member with a well-formed padded
    base64 Byte Sequence and no parameters; reject extras, raw duplicate members,
    unknowns and malformed values before any parser can lose ambiguity.
-   This is a documented RFC-compatible subset, not claim of full SF acceptance.
-4. Extract covered components through the existing strict envelope rules.
-   For fields use [RFC 9421 §2.1](https://www.rfc-editor.org/rfc/rfc9421.html#section-2.1)
-   ordinary field values with edge HTTP OWS removed. Do not sign a digest parsed
+   This is a documented RFC-compatible subset, not a claim of full SF acceptance.
+   For the signature base use [RFC 9421 §2.1](https://www.rfc-editor.org/rfc/rfc9421.html#section-2.1)
+   ordinary field values with edge SP/HTAB removed. Do not sign a digest parsed
    and reserialized, a lowercased media type, or body text instead of the field.
    No `;sf`, `;key`, trailers or added parameters in v0.2.0.
-5. Compare the decoded 32-byte digest with SHA-256 of the owned snapshot using
+6. Compare the decoded 32-byte digest with SHA-256 of the owned snapshot using
    a fixed-length constant-time comparison. Perform cheap bounded checks before
    issuer network I/O. Verify the HTTP signature over those same fields with
    the verified JWT confirmation key and run existing expiry/revocation checks.
    A matching digest alone proves neither the signer nor the operation.
-6. Claim replay slot after complete proof, then recheck time before returning.
-   Only after all checks may the app see the identity and snapshot, authorize the
-   action, parse this exact snapshot, and perform permitted business work.
+7. Recheck freshness immediately before the replay claim and after it completes.
+   Only after all checks may the app see identity and snapshot, authorize and
+   perform permitted business work using just that snapshot.
 
-Keep existing unsigned challenge and signed error shape on POST once input is
-admitted. Missing coverage: `invalid_input` with `required_input`. Invalid
-digest/digest mismatch and duplicate submission: typed local failure if useful,
-neutral registered signature failure on the wire (401 `invalid_signature`);
-no raw data or unexpected exception text. Over-limit/unsupported type/encoding
-are request admission failures mapped by host to 413/415, not success or
-authorization denial. Store/keys unavailable map to operational fail-closed
-denial (host e.g. 503, no signature-error header or automatic replay).
-Verified identity denied by the app: 403 without signature negotiation headers.
-Host owns response mapping and does not use SDK results to bypass ingress limits.
+| POST outcome | Proposed local result and host behavior |
+| --- | --- |
+| Configuration absent | `:post_disabled`, no identity or headers. Endpoint stays disabled; host owns routing response. |
+| Wrong method / malformed application input | Existing `:unsupported_request` or `:invalid_input` as appropriate; invalid framing rejected by ingress (400), never challenge malformed credentials. |
+| Body exceeds limit / unsupported media or coding | `:payload_too_large` (413) / `:unsupported_media_type` (415), no signature or key I/O. Nil/empty body is unsupported in this profile (400). |
+| Otherwise admitted unsigned POST | `:challenge`, 401 `AAuth-Requirement: requirement=agent-token`, no key or store I/O. |
+| Signed but body field missing or its coverage missing | `:invalid_input`, 401 with registered `required_input`, before digest semantics and key/store I/O. |
+| Signed body field invalid or digest mismatch | `:invalid_signature`, registered 401 error; no raw data or exception text. A syntactically unsupported Content-Type is still an admission error. |
+| Accepted proof duplicate | `:replay_detected`, registered generic 401 `invalid_signature` on the wire, not a new protocol error. |
+| Store or keys unavailable | `:replay_unavailable` or existing `:key_unavailable`, operational denial (e.g. 503), no signature-error header or automatic replay. |
+| Successful proof, host denies action | 403 without negotiation headers; cannot use proof as application authorization. |
+
+Preserve remaining ordinary signature negotiation and JWT errors. Host owns
+response mapping, ingress limits and app authorization.
 
 ## 5. Replay contract and application responsibility
 
-Use the draft §11.3.4.2 tuple: verified confirmation-key RFC 7638 thumbprint,
-signed `created`, optional nonce (absent represented as empty), method,
-authority, path and query (absent represented as empty; present empty query
-represented as `?`). Include versioned stable resource/trust namespace configured
-at startup; use unambiguous length framing and a domain-separated SHA-256 encoding
-for opaque keys. Do not include raw token, body, JWT ID, JWK `kid`, per-process
-randomness or signature serialization. Normalize only as the validated signature
-base does. Independent valid requests using the same key, second and target
-without distinct nonces may conservatively collide, even for different bodies;
-senders should supply a fresh nonce to avoid this, but absence is never itself
-an error.
+Use the draft §11.3.4.2 tuple plus the **verified 32-byte content digest**
+as an explicit local POST extension, not a standards requirement: verified
+confirmation-key RFC 7638 thumbprint ([RFC 8037 §2 and Appendix A.3](https://www.rfc-editor.org/rfc/rfc8037.html#section-2):
+use OKP `crv`, `kty`, `x` only), signed `created`, optional nonce (absent
+represented as empty), method, authority, path and query (absent empty, present
+empty `?`), and that verified digest. Include a versioned stable resource/trust
+namespace configured at startup (1–128 ASCII bytes). Use unambiguous
+byte length framing (32-bit big-endian length then bytes per field) and
+domain-separated SHA-256 for opaque keys. Use normalized signature-base values
+and integer creation time in canonical decimal form. Do not include raw token,
+raw body, JWT ID, JWK `kid`, per-process randomness or signature serialization.
+Two independently signed requests with different bodies in the same second do
+not collide; same-body same-tuple requests can conservatively collide even when
+tokens rotate. Senders should supply different nonces to avoid this, but absence
+is never itself an error. This deduplicates proofs, not business-operation identity.
 
 Host store callable interface: `claim(key:, expires_at:)` returns exactly
 `:accepted`, `:duplicate`, or `:unavailable`; expires_at is integer Unix time,
 an absolute minimum retention deadline, not client-provided TTL. One shared
 atomic insert-if-absent must support all contenders, workers, and restarts in
 one logical verifier deployment. Same namespace, window rules and relevant
-scope must be used during rolling upgrades. Use a unique-key transaction
+scope must be used during rolling upgrades. Do not mix key formats for one
+protected endpoint: fence the old rollout and drain its acceptance horizon
+before activating a changed namespace or format. Use a unique-key transaction
 or equivalent durable operation; no check-then-set, inconsistent replica
 reads, early eviction, or delete-on-failure. A deployment that loses or cannot
 prove claim state must stay unavailable during recovery at least through its
-maximum outstanding acceptance horizon; no memory fallback.
+maximum outstanding acceptance horizon, measured only after fencing or
+quiescing every pre-recovery in-flight claim across the deployment. Stay
+unavailable while claim continuity or clock correctness is unknown; no memory
+fallback. The store cannot return `:accepted` for a reservation that is not
+durably committed and visible to all contenders.
 
 Keep existing inclusive 60-second `created` window. Minimum store deadline is
 `created + 60 + 5 + 1` seconds: 5 seconds maximum allowed verifier/store wall-clock
 difference under monitored synchronized deployment and one second to protect
-the inclusive boundary. Do not shorten for token expiry: keeping claims longer
+the inclusive boundary. This budget is verifier-to-store, not five seconds independently per clock. Do not shorten for token expiry: keeping claims longer
 is safe, and simplifying retention protects mixed deployments. At admission the
 horizon is at most 126 seconds relative to verifier time; the store may retain
 longer. Host must monitor time stability, pause on uncontrolled drift or time
@@ -202,6 +247,12 @@ once; a claim before app rejection or business crash stays consumed. A new
 signature can represent the same business operation. Host authorization,
 atomic business idempotency/transactions, durable result recovery, reconciliation,
 and retry semantics are separate; no exactly-once guarantee from the Gem.
+For implementation evidence, use a reference host adapter in an isolated
+PostgreSQL test setup (test/example dependency only): atomic insert with a
+unique key, positive verdict only after commit, cleanup no earlier than the
+deadline, and two independently running verifier instances. A single-primary
+test is not evidence for production replication, failover, retention or
+disaster recovery; operators must validate their actual durability guarantees.
 
 ## 6. Implementation order and verification gates
 
@@ -223,11 +274,35 @@ and retry semantics are separate; no exactly-once guarantee from the Gem.
 | Gate | Planned assertions / evidence |
 | --- | --- |
 | Bytes and API | Independent fixtures for UTF-8 bytes, whitespace and field case/OWS, exact cap and cap+1, raw query ordering, unchanged existing GET, no body/identity on failure, redacted output. Controlled unit checks for digest/header/coverage admission, invalid input, expiry, unsupported encodings and snapshot ownership. |
-| Time and state | Deterministic real concurrent callers over shared store contract; one accepted, others duplicate; no claim on unverified request; adapter timeout/unknown cannot authorize; verified snapshot not released after slow expiry; future-window and inclusive deadline boundaries; same logical configuration across instances; adapter durability/failover only if actually tested. |
+| Time and state | Deterministic real concurrent callers over shared store contract; one accepted, others duplicate; no claim on unverified request; adapter timeout/unknown cannot authorize; verified snapshot not released after slow expiry; future-window and inclusive deadline boundaries; distinct verified bodies in the same second each accepted, same verified body and tuple rejected across workers; signed coverage distinguishes absent vs empty query; same logical configuration across instances; adapter durability/failover only if actually tested. |
 | Interop | Pin a reviewed independent signer or build an offline test-fixture signer from independent RFC primitives. Record version/commit, spec profile, canonical base, exact body bytes, synthetic key/digest and expected outcome. Confirm at least one independently generated valid POST accepted by Ruby. Test another verifier only if it exercises this exact profile; earlier Python GET fixtures do not prove POST or draft-00 SDK interop. |
 | Toolchain and package | MRI 3.4.13 and 4.0.10; Docker runnable outside Rails with no outbound runtime networking. CI executes existing and new suites on both. Note exact release SHA, runtime deps/architecture, clean registry install, and do not claim real proxy, live issuer or production store coverage without testing them. |
 
-## 7. Residual risks and decisions intentionally deferred
+## 7. Design-only feasibility check
+
+A throwaway script used [RFC 9530 Appendix B.1](https://www.rfc-editor.org/rfc/rfc9530.html#appendix-B.1)
+as a benign published known-answer vector. In Docker Linux ARM64, Ruby
+3.4.13 and 4.0.10 each passed: exact 19 JSON octets including LF in a frozen
+binary snapshot, fast-sfv 0.2.1 parsed a 32-byte Byte Sequence with no
+parameters, and OpenSSL's fixed-length comparison matched SHA-256. Containers
+ran with no runtime network. This is not a POST verifier, adapter test,
+interoperability result or new runtime dependency.
+
+## 8. Independent review and disposition
+
+Two reviewers independent of the design author checked immutable first-pass
+revision `23b887fbf5f30187ade14447b5f189971c8daaa5`, separately for specification/API
+and security/integration. Tracked findings and dispositions:
+
+| Finding | Design disposition |
+| --- | --- |
+| Signed bytes alone do not authenticate unsigned controls or dispatch | Section 3 requires route and protected semantics bound to verified inputs or trusted policy, with one strict JSON interpretation and provenance gates. |
+| Incomplete/overbroad error precedence | Section 4 preserves the unsigned challenge on admitted POST without requiring digest first, distinguishes partial credentials, and fixes typed errors / no I/O gates. |
+| Replay deadline during slow calls, unsafe recovery, equivalent target ambiguity | Sections 4–5 require pre/post-claim time checks, fencing plus drain on state loss or format changes, and a POST-specific absent/empty query coverage contract. |
+| Different bodies can share one draft example replay tuple | Section 5 adds the verified binary digest as a local key component, and section 6 tests both legitimate distinct bodies and duplicate denial. |
+| API inspection and custody | Explicit, immutable metadata and body accessor; redaction without claiming secrecy under arbitrary serialization. |
+
+## 9. Residual risks and decisions intentionally deferred
 
 Prove ingress behavior on a named proxy/server before documenting production
 support. No assurance for normalized request metadata, transformed bodies, live
