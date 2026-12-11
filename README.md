@@ -89,6 +89,6 @@ The app owns HTTP status mapping and authorization. For example:
 - No person identity, delegation, sending SDK, ES256, or integration with A2A or AP2. A verified price inquiry is not permission to place an order or make a payment.
 - Do not record raw signature headers or tokens in application or proxy logs. The demo uses injected discovery rather than claiming live issuer interoperability.
 
-[Phase 1 research](research/phase1/) describes the independently generated Python
+[Phase 1 research](https://github.com/cuichangquan/aauth-ruby/tree/main/research/phase1) describes the independently generated Python
 fixtures. The generators target an earlier draft; those fixtures cover the
 overlap, not complete compatibility with the current draft.

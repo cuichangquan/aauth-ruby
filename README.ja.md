@@ -70,5 +70,5 @@ MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必�
 - 人の身元確認・委任、送信側SDK、ES256、A2A・AP2連携、仕様全体への準拠は対象外です。
   価格照会の身元確認は、購入や決済の承認ではありません。
 - アプリやプロキシのログに生のトークンや署名ヘッダーを残さないでください。
-  Docker例の発行者は模擬です。[Phase 1のPython検証](research/phase1/)は旧草案と
+  Docker例の発行者は模擬です。[Phase 1のPython検証](https://github.com/cuichangquan/aauth-ruby/tree/main/research/phase1)は旧草案と
   draft 00の共通範囲に限られます。
