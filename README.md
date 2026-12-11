@@ -1,6 +1,6 @@
 # AAuth Ruby
 
-[日本語](README.ja.md) · [Changelog](CHANGELOG.md)
+[日本語](README.ja.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
 An independent Ruby SDK for receiving signed agent requests under
 [Agent Auth (AAuth)](https://openid.net/wg/aauth/). It verifies the agent's identity.
