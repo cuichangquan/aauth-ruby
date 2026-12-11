@@ -1,6 +1,6 @@
 # AAuth Ruby
 
-[English](README.md) · [変更履歴](CHANGELOG.md) · [開発ロードマップ](ROADMAP.md)
+[English](README.md) · [変更履歴](CHANGELOG.md) · [開発ロードマップ](https://github.com/cuichangquan/aauth-ruby/blob/main/ROADMAP.md)
 
 [Agent Auth（AAuth）](https://openid.net/wg/aauth/)の署名付きリクエストを
 RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元を確認し、
@@ -8,13 +8,14 @@ RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元�
 
 ## Dockerで試す
 
-DockerとComposeが使える環境で、このリポジトリのルートから実行します。
+DockerとComposeが使える環境で、このリポジトリのルートから
+[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.1.0)を試せます。
 
 ```sh
-docker compose -f examples/price_lookup/compose.yml run --build --rm demo
+AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
 ```
 
-ビルドした候補Gemをインストールし、実行ごとに生成するテスト鍵と模擬の
+リポジトリのコードはビルドせず、公開Gemをインストールして、実行ごとに生成するテスト鍵と模擬の
 発行者データで5ケースを確認します。[サンプル](examples/price_lookup/demo.rb)は
 HTTPステータスを返すアプリ処理を同じプロセス内で検証します。実行時のネットワーク接続、ポート公開、
 ホストへのRuby導入は不要です。**注文や決済は行いません。**
@@ -27,19 +28,19 @@ HTTPステータスを返すアプリ処理を同じプロセス内で検証し�
 | 署名は有効だがアプリで許可されていない | 403 |
 | 資格情報を送っていない初回照会 | 401、`AAuth-Requirement: requirement=agent-token` |
 
-0.1.0のRubyGems公開後は、コマンドの先頭に
-`AAUTH_INSTALL_SOURCE=rubygems` を付けると、ローカルGemをビルドせず
-公開版をインストールして同じ5件を確認できます。結果が異なれば終了コードは
-0以外になります。
+結果が異なれば終了コードは0以外になります。開発中の候補版を試すには
+`AAUTH_INSTALL_SOURCE=rubygems` を外します。P0パッチの進捗は
+[ロードマップ](https://github.com/cuichangquan/aauth-ruby/blob/main/ROADMAP.md)で確認できます。
 
 ## RubyのAPIに組み込む
 
-MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必要です。0.1.0の公開後はGemfileに
+MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必要です。公開済みの初版を試すにはGemfileに
 `gem "aauth", "= 0.1.0"` を追加し、`bundle install` を実行してください。
 [英語READMEのコード例](README.md#add-verification-to-a-ruby-api)では
 `AAuth::Verifier` の入力と結果の使い方を確認できます。
 
 発行者は、アプリがエージェントの身元の証明を任せられる相手だけを登録します。
+信頼設定ごとに同じ検証器を使い続けます。キャッシュと更新間隔の制御は他の検証器やプロセスとは共有されません。
 アプリに設定した正規のauthorityと、受信したパス・クエリの原文を使います。
 デコードや並べ替えで、クエリの順序・重複・エンコードを変えないでください。
 検証成功時のみ発行者とエージェントIDを返します。失敗時はエラーと該当する
@@ -69,5 +70,5 @@ MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必�
 - 人の身元確認・委任、送信側SDK、ES256、A2A・AP2連携、仕様全体への準拠は対象外です。
   価格照会の身元確認は、購入や決済の承認ではありません。
 - アプリやプロキシのログに生のトークンや署名ヘッダーを残さないでください。
-  Docker例の発行者は模擬です。[Phase 1のPython検証](research/phase1/)は旧草案と
+  Docker例の発行者は模擬です。[Phase 1のPython検証](https://github.com/cuichangquan/aauth-ruby/tree/main/research/phase1)は旧草案と
   draft 00の共通範囲に限られます。

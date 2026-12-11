@@ -73,9 +73,13 @@ module AAuth
       return failure(:challenge, "AAuth-Requirement" => "requirement=agent-token") if fields.empty?
 
       required = delimiter.empty? ? COMPONENTS : COMPONENTS + ["@query"]
-      input, signature, compact = decode_envelope(fields, required)
+      input, signature, entry = decode_envelope(fields, required)
       check_time(input.params, now)
-      issuer, subject, jti, expires, key, kid = agent_token(compact)
+      reject(:unsupported_scheme) unless entry.value == "jwt"
+      compact = entry.params["jwt"]
+      reject(:invalid_jwt) unless sf_string?(compact) && compact.bytesize <= MAX_TOKEN
+      reject(:invalid_signature) unless signature.bytesize == 64
+      issuer, subject, jti, expires, not_before, key, kid = agent_token(compact)
       values = {"@method" => method, "@authority" => host, "@path" => path,
                 "@query" => "?#{query}", "signature-key" => fields.fetch("signature-key").strip}
       if input.params.key?("keyid")
@@ -88,7 +92,7 @@ module AAuth
       reject(:invalid_signature) unless key.verify(nil, signature, base)
 
       final_time = now
-      reject(:expired_jwt) unless expires > final_time
+      check_token_time(expires, not_before, final_time)
       check_time(input.params, final_time)
       reject(:revoked_jwt) if @revoked&.call(issuer.freeze, jti.freeze)
       Result.new(issuer: issuer.freeze, agent_id: subject.freeze, error: nil, response_headers: EMPTY)
@@ -158,12 +162,8 @@ module AAuth
       reject(:invalid_signature) unless
         input.is_a?(Fast::SFV::InnerList) && signature.is_a?(Fast::SFV::Item) &&
         signature.value.instance_of?(String) && signature.value.encoding == Encoding::BINARY &&
-        signature.params.empty? && signature.value.bytesize == 64
+        signature.params.empty?
       reject(:invalid_input) unless entry.is_a?(Fast::SFV::Item) && entry.value.is_a?(Fast::SFV::Token)
-      reject(:unsupported_scheme) unless entry.value == "jwt"
-
-      compact = entry.params["jwt"]
-      reject(:invalid_jwt) unless sf_string?(compact) && compact.bytesize <= MAX_TOKEN
       reject(:invalid_input) unless selected_params_unique?(fields.fetch("signature-key"), label, entry.params.size) &&
                                     selected_params_unique?(fields.fetch("signature-input"), label, input.params.size)
 
@@ -173,7 +173,10 @@ module AAuth
         item.value
       end
       reject(:invalid_input, required) unless components.uniq == components && (required - components).empty?
-      [input, signature.value, compact]
+      %w[nonce tag].each do |name|
+        reject(:invalid_input) if input.params.key?(name) && !sf_string?(input.params[name])
+      end
+      [input, signature.value, entry]
     end
 
     def check_time(params, at)
@@ -204,7 +207,15 @@ module AAuth
                                   iat.is_a?(Integer) && expires.is_a?(Integer) &&
                                   (!claims.key?("ps") || IssuerKeys.valid_issuer?(claims["ps"])) &&
                                   (!claims.key?("parent_agent") || agent_identifier?(claims["parent_agent"], domain))
-      reject(:expired_jwt) unless expires > now
+      # The profile has no resource audience identifier. Never accept a
+      # recipient restriction that this verifier cannot check.
+      reject(:invalid_jwt) if claims.key?("aud")
+      not_before = claims["nbf"]
+      if claims.key?("nbf")
+        reject(:invalid_jwt) unless (not_before.is_a?(Integer) || not_before.is_a?(Float)) &&
+                                    not_before.finite? && not_before < expires
+      end
+      check_token_time(expires, not_before, now)
 
       confirmation = claims["cnf"]
       reject(:invalid_key) unless confirmation.is_a?(Hash)
@@ -220,7 +231,7 @@ module AAuth
         reject(:invalid_jwt) unless ed25519_key(rotated).verify(nil, signature, signing_input)
       end
 
-      [issuer, agent, jti, expires, request_key, jwk["kid"]]
+      [issuer, agent, jti, expires, not_before, request_key, jwk["kid"]]
     rescue JSON::ParserError, OpenSSL::PKey::PKeyError
       reject(:invalid_jwt)
     end
@@ -272,7 +283,12 @@ module AAuth
 
     def sf_string?(value) = value.instance_of?(String) && value.encoding != Encoding::BINARY
 
-    def now = @clock.call.to_i
+    def check_token_time(expires, not_before, at)
+      reject(:expired_jwt) unless expires > at
+      reject(:invalid_jwt) if not_before && not_before > at
+    end
+
+    def now = @clock.call.to_f
 
     def reject(code, required = nil) = raise(Rejection.new(code, required))
 

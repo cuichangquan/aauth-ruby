@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (unreleased)
+
+- Tighten registered JWT claim validation for the supported Agent Token profile.
+- Return the negotiated scheme error for unsupported Signature-Key schemes.
+- Clarify public RubyGems versus candidate Docker verification.
+
 ## 0.1.0
 
 - Add verification for bodyless GET requests in the Agent Identity Access profile
