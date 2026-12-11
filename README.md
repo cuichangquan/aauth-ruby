@@ -9,14 +9,14 @@ An independent Ruby SDK for receiving signed agent requests under
 ## Try it with Docker
 
 From the repository root, with Docker and Compose available, try the
-[published RubyGems package](https://rubygems.org/gems/aauth/versions/0.1.1):
+[published RubyGems package](https://rubygems.org/gems/aauth/versions/0.2.0):
 
 ```sh
 AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
 ```
 
-The build installs the published Gem without compiling or loading a checkout of the SDK. The container then runs five checks with
-fresh test keys and in-memory issuer discovery. The [example code](examples/price_lookup/demo.rb)
+The build installs the published Gem without compiling or loading a checkout of the SDK. The container then runs five GET checks with
+fresh test keys and in-memory issuer discovery, plus four fixed Python/Go POST fixtures. The [example code](examples/price_lookup/demo.rb)
 models HTTP response statuses in process rather than starting a web server. It needs no host Ruby, does not
 listen on a port, and has no runtime network access. **No order or payment is made.**
 
@@ -30,12 +30,12 @@ listen on a port, and has no runtime network access. **No order or payment is ma
 
 The command exits nonzero on an unexpected result. Contributors can omit
 `AAUTH_INSTALL_SOURCE=rubygems` to build and test the candidate from the current checkout instead.
-See the [release notes](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.1.1) for package verification.
+See the [release notes](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.2.0) for package verification.
 
 ## Add verification to a Ruby API
 
 Requires MRI Ruby 3.4 or 4.0, RubyGems 3.5.3 or later, and an OpenSSL build with Ed25519 support. To use the published version, add
-`gem "aauth", "= 0.1.1"` to your Gemfile and run `bundle install`.
+`gem "aauth", "= 0.2.0"` to your Gemfile and run `bundle install`.
 Reuse a long-lived verifier for each trust configuration. Cache state and the
 refresh limit are not shared across processes or verifier instances.
 
@@ -79,10 +79,9 @@ The app owns HTTP status mapping and authorization. For example:
 | `:key_unavailable` | Do not authorize; for example, return 503 for a temporary discovery outage |
 | Verified identity denied by policy | 403 without signature-error or negotiation headers |
 
-## Opt-in POST in the v0.2.0 release candidate
+## Opt-in POST
 
-The published v0.1.1 package above supports GET only. The v0.2.0 candidate
-adds opt-in resource-side POST for bounded, unencoded JSON. It verifies the
+v0.2.0 adds opt-in resource-side POST for bounded, unencoded JSON. It verifies the
 signed `Content-Digest` and `Content-Type`, requires a host-provided shared
 atomic replay store, and returns the exact verified body only after all checks.
 GET remains supported with the same API. This does not authorize app actions.
@@ -92,13 +91,13 @@ trusted-ingress requirements. Omit `AAUTH_INSTALL_SOURCE=rubygems` from the
 Docker command to test the locally built candidate with GET and the independent
 Python/Go POST fixtures. That mode does not publish or use a live issuer.
 
-## Published v0.1.1 profile and limits
+## Published v0.2.0 profile and limits
 
-- API-side **Agent Identity Access** from [AAuth Protocol 1.0 draft 00](https://openid.net/specs/aauth-protocol-1_0-00.html) and [OpenID Signature Keys 1.0 draft 00](https://openid.net/specs/openid-signature-keys-1_0-00.html): bodyless GET, Ed25519 only, and an explicit list of trusted HTTPS issuers. This draft profile is not a claim of full AAuth conformance.
-- Supported HTTP signature components are `@method`, `@authority`, `@path`, `@query`, and `signature-key`, without component parameters. Query coverage is required when the request target includes a query.
+- API-side **Agent Identity Access** from [AAuth Protocol 1.0 draft 00](https://openid.net/specs/aauth-protocol-1_0-00.html) and [OpenID Signature Keys 1.0 draft 00](https://openid.net/specs/openid-signature-keys-1_0-00.html): bodyless GET and opt-in JSON POST, Ed25519 only, and an explicit list of trusted HTTPS issuers. This draft profile is not a claim of full AAuth conformance.
+- For GET, supported HTTP signature components are `@method`, `@authority`, `@path`, `@query`, and `signature-key`, without component parameters. Query coverage is required when the request target includes a query.
 - If present, an HTTP signature `keyid` must match the verified confirmation JWK’s `kid`. The HTTP signature `alg` hint does not choose the algorithm.
 - The default discovery transport validates HTTPS endpoints, pins the checked public IP while verifying the TLS hostname, and follows no redirects. A custom `transport:` replaces that guard; only provide trusted code with equivalent safeguards for real requests. JWKS retrieval is limited to at most once per issuer per minute per verifier. Cache directives that prevent reuse or expire sooner can make a subsequent call temporarily unavailable.
-- The HTTP signature freshness window and the Agent Token's expiry are separate checks. Requests are not deduplicated inside the freshness window. The optional `revoked:` callable can reject locally known revoked tokens by issuer and token ID, but there is no built-in revocation feed. Key changes are observed through bounded issuer-key caching.
+- The HTTP signature freshness window and the Agent Token's expiry are separate checks. GET requests are not deduplicated inside the freshness window. POST uses the configured atomic replay store. The optional `revoked:` callable can reject locally known revoked tokens by issuer and token ID, but there is no built-in revocation feed. Key changes are observed through bounded issuer-key caching.
 - No person identity, delegation, sending SDK, ES256, or integration with A2A or AP2. A verified price inquiry is not permission to place an order or make a payment.
 - Do not record raw signature headers or tokens in application or proxy logs. The demo uses injected discovery rather than claiming live issuer interoperability.
 

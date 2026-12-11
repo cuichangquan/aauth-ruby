@@ -9,14 +9,14 @@ RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元�
 ## Dockerで試す
 
 DockerとComposeが使える環境で、このリポジトリのルートから
-[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.1.1)を試せます。
+[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.2.0)を試せます。
 
 ```sh
 AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
 ```
 
 リポジトリのコードはビルドせず、公開Gemをインストールして、実行ごとに生成するテスト鍵と模擬の
-発行者データで5ケースを確認します。[サンプル](examples/price_lookup/demo.rb)は
+発行者データでGET 5ケースと、Python・Goで作成した固定のPOST 4ケースを確認します。[サンプル](examples/price_lookup/demo.rb)は
 HTTPステータスを返すアプリ処理を同じプロセス内で検証します。実行時のネットワーク接続、ポート公開、
 ホストへのRuby導入は不要です。**注文や決済は行いません。**
 
@@ -30,12 +30,12 @@ HTTPステータスを返すアプリ処理を同じプロセス内で検証し�
 
 結果が異なれば終了コードは0以外になります。開発中の候補版を試すには
 `AAUTH_INSTALL_SOURCE=rubygems` を外します。検証結果は
-[リリースノート](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.1.1)で確認できます。
+[リリースノート](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.2.0)で確認できます。
 
 ## RubyのAPIに組み込む
 
 MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必要です。公開版を使うにはGemfileに
-`gem "aauth", "= 0.1.1"` を追加し、`bundle install` を実行してください。
+`gem "aauth", "= 0.2.0"` を追加し、`bundle install` を実行してください。
 [英語READMEのコード例](README.md#add-verification-to-a-ruby-api)では
 `AAuth::Verifier` の入力と結果の使い方を確認できます。
 
@@ -54,9 +54,9 @@ MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必�
 | `:key_unavailable` | 操作を許可せず、一時的な障害として503などを返す |
 | 身元確認済みだがアプリが拒否 | 403。署名エラーや方式の案内は返さない |
 
-## v0.2.0候補のPOST
+## v0.2.0のPOST
 
-上記の公開済みv0.1.1はGETのみです。v0.2.0候補では、明示的に設定したときだけ
+v0.2.0では、明示的に設定したときだけ
 サイズ制限付きJSONのPOSTを検証します。署名対象の `Content-Digest` と
 `Content-Type`、共有ストアによる再送判定のすべてに通った場合だけ、検証済みの
 本文を返します。既存GETのAPIは変わらず、アプリの認可は別です。
@@ -69,13 +69,13 @@ GETとPython・Goの署名付きPOSTを検証できます。Gemの公開や実�
 
 - [AAuth Protocol 1.0 draft 00](https://openid.net/specs/aauth-protocol-1_0-00.html) と
   [OpenID Signature Keys 1.0 draft 00](https://openid.net/specs/openid-signature-keys-1_0-00.html)
-  の Agent Identity Accessを受けるAPI側。本文なしGET・Ed25519・信頼済みHTTPS発行者に限定します。
-- HTTP署名の対象は `@method`、`@authority`、`@path`、`@query`、`signature-key` です。
+  の Agent Identity Accessを受けるAPI側。本文なしGET、明示的に有効化したJSONのPOST、Ed25519、信頼済みHTTPS発行者に限定します。
+- GETのHTTP署名の対象は `@method`、`@authority`、`@path`、`@query`、`signature-key` です。
   各対象へのパラメータ指定は未対応で、クエリがあるときは `@query` の署名が必須です。
 - HTTP署名に `keyid` を付ける場合は、検証済みの確認用JWKの `kid` と一致させます。HTTP署名の `alg` はアルゴリズムの選択に使いません。
 - 標準の鍵取得はHTTPSの接続先を検査し、検査した公開IPへ接続しながらTLSのホスト名を照合します。リダイレクトには従いません。`transport:` で差し替えると、この保護も置き換わります。実環境では同じ制限を守る信頼済みコードだけを指定してください。JWKSの取得は検証器ごとに発行者につき1分に1回までです。キャッシュ不可や短い有効期間の指定によって、一時的に鍵を取得できないことがあります。
-- HTTP署名の鮮度とAgent Tokenの有効期限は別の検査です。鮮度の範囲内での
-  再送は検出しません。`revoked:` を設定すれば、アプリが把握している失効済み
+- HTTP署名の鮮度とAgent Tokenの有効期限は別の検査です。GETは鮮度の範囲内での
+  再送を検出しません。POSTは設定した共有ストアで再送を検出します。`revoked:` を設定すれば、アプリが把握している失効済み
   トークンを発行者とトークンIDで拒否できます。組み込みの失効フィードはなく、
   鍵の変更はキャッシュ更新時に反映されます。
 - 人の身元確認・委任、送信側SDK、ES256、A2A・AP2連携、仕様全体への準拠は対象外です。
