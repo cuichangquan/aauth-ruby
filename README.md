@@ -9,7 +9,7 @@ An independent Ruby SDK for receiving signed agent requests under
 ## Try it with Docker
 
 From the repository root, with Docker and Compose available, try the
-[published RubyGems package](https://rubygems.org/gems/aauth/versions/0.1.0):
+[published RubyGems package](https://rubygems.org/gems/aauth/versions/0.1.1):
 
 ```sh
 AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
@@ -29,13 +29,13 @@ listen on a port, and has no runtime network access. **No order or payment is ma
 | Initial request without credentials | 401, `AAuth-Requirement: requirement=agent-token` |
 
 The command exits nonzero on an unexpected result. Contributors can omit
-`AAUTH_INSTALL_SOURCE=rubygems` to build and test the unreleased candidate instead.
-See the [roadmap](https://github.com/cuichangquan/aauth-ruby/blob/main/ROADMAP.md) for the P0 patch gate.
+`AAUTH_INSTALL_SOURCE=rubygems` to build and test the candidate from the current checkout instead.
+See the [release notes](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.1.1) for package verification.
 
 ## Add verification to a Ruby API
 
-Requires MRI Ruby 3.4 or 4.0, RubyGems 3.5.3 or later, and an OpenSSL build with Ed25519 support. To try the published baseline, add
-`gem "aauth", "= 0.1.0"` to your Gemfile and run `bundle install`.
+Requires MRI Ruby 3.4 or 4.0, RubyGems 3.5.3 or later, and an OpenSSL build with Ed25519 support. To use the published version, add
+`gem "aauth", "= 0.1.1"` to your Gemfile and run `bundle install`.
 Reuse a long-lived verifier for each trust configuration. Cache state and the
 refresh limit are not shared across processes or verifier instances.
 

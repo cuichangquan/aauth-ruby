@@ -10,33 +10,39 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Current baseline
 
-v0.1.0 is published. The documented profile covers resource-side Agent Identity Access, bodyless GET, Ed25519 Agent Token and HTTP signature verification, configured trusted issuers, issuer discovery, bounded JWKS caching, and a Docker price-lookup example. Ruby 3.4 and 4.0 are supported. The demo uses in-process responses and injected discovery; earlier Python fixtures cover only the overlapping draft profile. See [README](README.md), [CHANGELOG](CHANGELOG.md), and [Phase 1 research](research/phase1/).
+[v0.1.1](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.1.1) is published and supersedes v0.1.0. The documented profile covers resource-side Agent Identity Access, bodyless GET, Ed25519 Agent Token and HTTP signature verification, configured trusted issuers, issuer discovery, bounded JWKS caching, and a Docker price-lookup example. Ruby 3.4 and 4.0 are supported. The demo uses in-process responses and injected discovery; earlier Python fixtures cover only the overlapping draft profile. See [README](README.md), [CHANGELOG](CHANGELOG.md), and [Phase 1 research](research/phase1/).
 
-## Next action (P0)
+## Next action (P1)
 
-**Complete the v0.1.1 patch release before beginning v0.2.0.** Prepare the
-hash-verified artifact from the reviewed revision, wait for explicit maintainer
-publication approval, and verify the public archive on Ruby 3.4 and 4.0 after
-publication. A passing candidate is not a published fix.
+**Design POST and signed body verification for v0.2.0.** First specify which
+bytes are verified, content-digest and size/error handling, and how the host
+hands the verified body to its parser. Define replay policy and the guarantees
+an application must provide before recommending state-changing requests.
+Use controlled tests and independent fixtures before claiming interoperability.
+This is planning, not a claim of current POST support.
 
-- [x] Independently review v0.1.0's supported profile against the pinned drafts.
-- [x] Verify the published v0.1.0 archive and the five offline Docker cases on both supported Ruby series.
-- [x] Review dependencies, CI, release metadata and limits, and correct stale installation instructions.
-- [x] Record the decision and test evidence in the [P0 review](docs/P0_REVIEW_2026-12-11.md) and [PR #4](https://github.com/cuichangquan/aauth-ruby/pull/4).
-- [ ] Publish the reviewed patch with maintainer approval and verify RubyGems, then complete its tag and release record.
+Recheck [upstream Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23)
+before committing to ES256 or other algorithm work. It was open on
+December 11, 2026; the SDK remains pinned to draft 00.
 
-After the patch gate, plan POST body integrity and replay policy. Recheck
-[upstream Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23)
-before committing to another signing algorithm; its proposal does not change
-this review's pinned baseline.
+## Completed P0 gate
+
+- Independently reviewed v0.1.0, verified the published archive on both Ruby
+  series, and addressed findings in [PR #4](https://github.com/cuichangquan/aauth-ruby/pull/4).
+- Published [v0.1.1 on RubyGems](https://rubygems.org/gems/aauth/versions/0.1.1)
+  and [GitHub](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.1.1).
+  The public Gem matched the approved SHA-256 and passed all five packaged
+  demo cases on Ruby 3.4.13 and 4.0.10.
+- [Review and verification record](docs/P0_REVIEW_2026-12-11.md) ·
+  [Release commit CI](https://github.com/cuichangquan/aauth-ruby/actions/runs/48743557467).
 
 ## Release sequence
 
 | Target | Priority | Scope | Status |
 | --- | --- | --- | --- |
 | v0.1.0 | — | Initial Agent Identity Access verification | Released |
-| v0.1.1 | P0 | Supported-profile validation and distribution hardening | Candidate; publication not approved |
-| v0.2.0 | P1 | POST and signed content-digest verification; ES256 support | Planned |
+| v0.1.1 | P0 | Supported-profile validation and distribution hardening | Released and verified |
+| v0.2.0 | P1 | POST and signed content-digest verification; decide algorithm scope after upstream review | Next: design |
 | v0.3.0 | P1 | Agent-side request signing SDK | Planned |
 | v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | Planned |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |
