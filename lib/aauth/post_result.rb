@@ -2,7 +2,7 @@
 
 module AAuth
   # A verified request is not authorization to perform its operation.
-  # Use explicit readers; don't serialize verification results.
+  # Use only verifier-returned results and explicit readers; don't serialize.
   class PostResult
     attr_reader :error, :response_headers, :issuer, :agent_id, :verified_body, :content_type
 
@@ -25,6 +25,7 @@ module AAuth
 
     def pretty_print(printer) = printer.text(inspect)
 
+    def encode_with(*) = raise(TypeError, "AAuth::PostResult is not serializable")
     def marshal_dump = raise(TypeError, "AAuth::PostResult is not serializable")
     def as_json(*) = raise(TypeError, "AAuth::PostResult is not serializable")
     def to_json(*) = raise(TypeError, "AAuth::PostResult is not serializable")

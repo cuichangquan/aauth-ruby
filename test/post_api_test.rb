@@ -2,6 +2,7 @@
 
 require "minitest/autorun"
 require "pp"
+require "yaml"
 require_relative "../lib/aauth"
 require_relative "support/post_fixture"
 
@@ -73,6 +74,7 @@ class PostApiTest < Minitest::Test
     refute_respond_to result, :deconstruct
     refute_includes result.inspect, AGENT_ID
     refute_includes PP.pp(result, +""), "quantity"
+    assert_raises(TypeError) { YAML.dump(result) }
     assert_raises(TypeError) { Marshal.dump(result) }
     assert_raises(TypeError) { result.as_json }
     assert_raises(TypeError) { result.to_json }
@@ -90,6 +92,14 @@ class PostApiTest < Minitest::Test
     assert_empty unavailable.response_headers
     mismatch = configured.verify_post_request(**request.merge(body: BODY.chomp))
     reject_post :invalid_signature, mismatch
+  end
+
+  def test_untrusted_issuer_has_local_diagnostic_and_registered_wire_error
+    configured = AAuth::Verifier.new(trusted_issuers: ["https://other.example"], post: profile,
+                                     clock: -> { @now }, transport: ->(_url) { flunk("unexpected issuer IO") })
+    outcome = configured.verify_post_request(**signed)
+    reject_post :invalid_issuer, outcome
+    assert_equal({"Signature-Error" => "error=invalid_jwt"}, outcome.response_headers)
   end
 
   def test_unsigned_valid_admission_returns_challenge_but_never_reserves

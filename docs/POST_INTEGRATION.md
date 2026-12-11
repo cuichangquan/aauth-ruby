@@ -54,6 +54,7 @@ result = verifier.verify_post_request(
 )
 ```
 
+Use only the result returned by the verifier, not an application-created result.
 If `result.success?` is false, do not process the body or return an identity.
 Inspect only `error` and the relevant `response_headers`. An admitted unsigned
 request gets a 401 Agent Token challenge; invalid signature or replay gets a

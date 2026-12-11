@@ -182,7 +182,7 @@ module AAuth
       PostProof.new(issuer: issuer, agent_id: subject, snapshot: snapshot, body_digest: body_integrity.digest,
                     key: key, params: params, token_expires: token_expires, token_not_before: token_not_before)
     rescue Rejection => error
-      error_result(error)
+      post_error_result(error)
     rescue PostAdmission::Rejection => error
       failure(error.code)
     rescue PostBodyIntegrity::Rejection => error
@@ -190,7 +190,7 @@ module AAuth
     rescue IssuerKeys::Unavailable
       failure(:key_unavailable)
     rescue IssuerKeys::InvalidIssuer => error
-      error_result(Rejection.new(error.code))
+      post_error_result(Rejection.new(error.code))
     rescue Fast::SFV::ParseError
       error_result(Rejection.new(:invalid_input))
     rescue OpenSSL::PKey::PKeyError
@@ -433,10 +433,16 @@ module AAuth
       Result.new(issuer: nil, agent_id: nil, error: code, response_headers: headers.transform_values(&:freeze).freeze)
     end
 
-    def error_result(error)
+    def post_error_result(error)
+      # Keep the local diagnostic, but use the published JWT wire error on POST.
+      wire_code = error.code == :invalid_issuer ? :invalid_jwt : error.code
+      error_result(error, wire_code: wire_code)
+    end
+
+    def error_result(error, wire_code: error.code)
       return failure(error.code) if error.code == :unsupported_request
 
-      fields = {"Signature-Error" => "error=#{error.code}"}
+      fields = {"Signature-Error" => "error=#{wire_code}"}
       if error.required
         fields["Signature-Error"] += ", required_input=(#{error.required.map(&:inspect).join(' ')})"
       end
