@@ -1,0 +1,9 @@
+services:
+  demo:
+    build:
+      context: ../..
+      dockerfile: examples/price_lookup/Dockerfile
+      args:
+        AAUTH_INSTALL_SOURCE: ${AAUTH_INSTALL_SOURCE:-candidate}
+    network_mode: none
+    read_only: true

@@ -1,7 +1,92 @@
 # AAuth Ruby
 
-An independent Ruby implementation of [Agent Auth (AAuth)](https://openid.net/wg/aauth/) in development.
+[日本語](README.ja.md) · [Changelog](CHANGELOG.md)
 
-The first milestone is to verify signed requests from agents in Ruby APIs using [Agent Identity Access](https://openid.net/specs/aauth-protocol-1_0-00.html#section-4.2.1). The application decides what the verified agent may do.
+An independent Ruby SDK for receiving signed agent requests under
+[Agent Auth (AAuth)](https://openid.net/wg/aauth/). It verifies the agent's identity.
+**Your application decides what that identity may do.**
 
-**Status**  Early research. No gem has been released.
+## Try it with Docker
+
+From the repository root, with Docker and Compose available:
+
+```sh
+docker compose -f examples/price_lookup/compose.yml run --build --rm demo
+```
+
+The build installs the candidate Gem. The container then runs five checks with
+fresh test keys and in-memory issuer discovery. The [example code](examples/price_lookup/demo.rb)
+models HTTP response statuses in process rather than starting a web server. It needs no host Ruby, does not
+listen on a port, and has no runtime network access. **No order or payment is made.**
+
+| Tea price lookup | Expected result |
+| --- | --- |
+| Allowed agent signs for three bags | 200, ¥1,500 |
+| Quantity changes to four without a new signature | 401, invalid signature |
+| Allowed agent signs for four bags | 200, ¥2,000 |
+| Valid signature from an agent denied by application policy | 403 |
+| Initial request without credentials | 401, `AAuth-Requirement: requirement=agent-token` |
+
+After version 0.1.0 is published to RubyGems, the same command with
+`AAUTH_INSTALL_SOURCE=rubygems` prefixed installs that published version instead,
+without building the local Gem. The checks fail the command if an outcome differs.
+
+## Add verification to a Ruby API
+
+Requires MRI Ruby 3.4 or 4.0, RubyGems 3.5.3 or later, and an OpenSSL build with Ed25519 support. Once 0.1.0 is available on RubyGems, add
+`gem "aauth", "= 0.1.0"` to your Gemfile and run `bundle install`.
+Use one verifier per application configuration so it can reuse issuer keys.
+
+```ruby
+require "aauth"
+
+verifier = AAuth::Verifier.new(trusted_issuers: ["https://provider.example"])
+result = verifier.verify_request(
+  method: "GET",
+  authority: "shop.example",
+  target: "/prices/tea?quantity=3",
+  headers: received_headers, # Hash of received HTTP header names to strings
+  body: nil
+)
+
+if result.success?
+  # Apply your own authorization policy, including who may read this resource.
+  allowed = policy.allow_price_lookup?(result.issuer, result.agent_id)
+  allowed ? 200 : 403 # Return the price only when allowed.
+else
+  # Example response mapping. Do not treat a failed verification as authorized.
+  [result.error, result.response_headers]
+end
+```
+
+Only trust issuers authorized to assert agent identities for your application.
+Use a configured, canonical authority for the resource, not an arbitrary forwarded
+host. Pass the original request target: do not decode paths, reorder query
+parameters, merge repeated parameters, or change percent encoding before
+verification. Supply the HTTP signature fields without rewriting their values.
+A successful result contains the verified issuer and agent ID. On failure,
+the result contains an error and any applicable protocol response headers, but
+no identity. If trusted issuer discovery is temporarily unavailable, deny the
+operation and handle the service failure separately from invalid credentials.
+The app owns HTTP status mapping and authorization. For example:
+
+| Result | Application response |
+| --- | --- |
+| `:challenge` or `:invalid_signature` | 401; include the result's applicable response headers |
+| `:unsupported_request` | Reject the unsupported request; no identity is available |
+| `:key_unavailable` | Do not authorize; for example, return 503 for a temporary discovery outage |
+| Verified identity denied by policy | 403 without signature-error or negotiation headers |
+
+## Profile and limits
+
+- API-side **Agent Identity Access** from [AAuth Protocol 1.0 draft 00](https://openid.net/specs/aauth-protocol-1_0-00.html) and [OpenID Signature Keys 1.0 draft 00](https://openid.net/specs/openid-signature-keys-1_0-00.html): bodyless GET, Ed25519 only, and an explicit list of trusted HTTPS issuers. This draft profile is not a claim of full AAuth conformance.
+- Supported HTTP signature components are `@method`, `@authority`, `@path`, `@query`, and `signature-key`, without component parameters. Query coverage is required when the request target includes a query.
+- If present, an HTTP signature `keyid` must match the verified confirmation JWK’s `kid`. The HTTP signature `alg` hint does not choose the algorithm.
+- The default discovery transport validates HTTPS endpoints, pins the checked public IP while verifying the TLS hostname, and follows no redirects. A custom `transport:` replaces that guard; only provide trusted code with equivalent safeguards for real requests. JWKS retrieval is limited to at most once per issuer per minute per verifier. Cache directives that prevent reuse or expire sooner can make a subsequent call temporarily unavailable.
+- The HTTP signature freshness window and the Agent Token's expiry are separate checks. Requests are not deduplicated inside the freshness window. The optional `revoked:` callable can reject locally known revoked tokens by issuer and token ID, but there is no built-in revocation feed. Key changes are observed through bounded issuer-key caching.
+- No person identity, delegation, sending SDK, ES256, or integration with A2A or AP2. A verified price inquiry is not permission to place an order or make a payment.
+- Do not record raw signature headers or tokens in application or proxy logs. The demo uses injected discovery rather than claiming live issuer interoperability.
+
+[Phase 1 research](research/phase1/) describes the independently generated Python
+fixtures. The generators target an earlier draft; those fixtures cover the
+overlap, not complete compatibility with the current draft.

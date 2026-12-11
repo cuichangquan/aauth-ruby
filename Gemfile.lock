@@ -1,0 +1,30 @@
+PATH
+  remote: .
+  specs:
+    aauth (0.1.0)
+      base64 (~> 0.3.0)
+      fast-sfv (~> 0.2.1)
+
+GEM
+  remote: https://rubygems.org/
+  specs:
+    base64 (0.3.0)
+    fast-sfv (0.2.1)
+    minitest (5.27.0)
+
+PLATFORMS
+  ruby
+  x86_64-linux
+
+DEPENDENCIES
+  aauth!
+  minitest (~> 5.25)
+
+CHECKSUMS
+  aauth (0.1.0)
+  base64 (0.3.0) sha256=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b
+  fast-sfv (0.2.1) sha256=e8c1b94bea1ed728e48909da4f89162d212ec948f614565aba09b09d6db4be15
+  minitest (5.27.0) sha256=2d3b17f8a36fe7801c1adcffdbc38233b938eb0b4966e97a6739055a45fa77d5
+
+BUNDLED WITH
+   2.6.9
