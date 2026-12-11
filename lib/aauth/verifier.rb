@@ -5,6 +5,7 @@ require "fast/sfv"
 require "json"
 require "openssl"
 require_relative "issuer_keys"
+require_relative "request_policy"
 
 module AAuth
   Result = Data.define(:issuer, :agent_id, :error, :response_headers) do
@@ -14,13 +15,13 @@ module AAuth
   # Verifies a deliberately narrow HTTPS Agent Identity Access request profile.
   class Verifier
     CREDENTIAL_FIELDS = %w[signature-key signature-input signature].freeze
-    COMPONENTS = %w[@method @authority @path signature-key].freeze
+    COMPONENTS = RequestPolicy::CORE
     B64URL = /\A[A-Za-z0-9_-]+\z/
-    HOST_LABEL = /\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\z/
-    TARGET = /\A\/(?:[A-Za-z0-9._~!$&'()*+,;=:@\/?-]|%[0-9A-Fa-f]{2})*\z/
+    HOST_LABEL = RequestPolicy::HOST_LABEL
+    TARGET = RequestPolicy::TARGET
     SF_STRING_LITERAL = /"(?:[^"\\]|\\["\\])*"/
     WINDOW = 60
-    MAX_TARGET = 8192
+    MAX_TARGET = RequestPolicy::MAX_TARGET
     MAX_FIELD = 16_384
     MAX_TOKEN = 8192
     EMPTY = {}.freeze
@@ -64,16 +65,15 @@ module AAuth
 
     def verify_request(method:, authority:, target:, headers:, body: nil)
       reject(:unsupported_request) unless
-        method == "GET" && (body.nil? || body == "") &&
-        target.is_a?(String) && target.bytesize <= MAX_TARGET && target.ascii_only? && TARGET.match?(target)
+        RequestPolicy.bodyless_get?(method, body) && RequestPolicy.valid_target?(target)
 
       host = normalize_authority(authority)
       path, delimiter, query = target.partition("?")
       fields = credential_fields(headers)
       return failure(:challenge, "AAuth-Requirement" => "requirement=agent-token") if fields.empty?
 
-      required = delimiter.empty? ? COMPONENTS : COMPONENTS + ["@query"]
-      input, signature, entry = decode_envelope(fields, required)
+      required, allowed = RequestPolicy.get_components(query_present: !delimiter.empty?)
+      input, signature, entry = decode_envelope(fields, required, allowed)
       check_time(input.params, now)
       reject(:unsupported_scheme) unless entry.value == "jwt"
       compact = entry.params["jwt"]
@@ -111,14 +111,7 @@ module AAuth
     private
 
     def normalize_authority(value)
-      reject(:unsupported_request) unless value.is_a?(String) && value.bytesize <= 260 && value.ascii_only?
-      host, colon, port = value.downcase.partition(":")
-      labels = host.split(".", -1)
-      reject(:unsupported_request) unless !labels.empty? && labels.all? { |label| HOST_LABEL.match?(label) }
-      return host if colon.empty?
-
-      reject(:unsupported_request) unless /\A[1-9][0-9]{0,4}\z/.match?(port) && port.to_i <= 65_535
-      port == "443" ? host : "#{host}:#{port}"
+      RequestPolicy.canonical_authority(value) || reject(:unsupported_request)
     end
 
     def credential_fields(headers)
@@ -152,7 +145,7 @@ module AAuth
       member && member.count(";") == expected
     end
 
-    def decode_envelope(fields, required)
+    def decode_envelope(fields, required, allowed)
       reject(:invalid_signature) unless fields.size == CREDENTIAL_FIELDS.size
       key_dict = dictionary(fields.fetch("signature-key"))
       reject(:invalid_signature) unless key_dict.size == 1
@@ -167,7 +160,6 @@ module AAuth
       reject(:invalid_input) unless selected_params_unique?(fields.fetch("signature-key"), label, entry.params.size) &&
                                     selected_params_unique?(fields.fetch("signature-input"), label, input.params.size)
 
-      allowed = COMPONENTS + ["@query"]
       components = input.items.map do |item|
         reject(:invalid_input, required) unless item.params.empty? && sf_string?(item.value) && allowed.include?(item.value)
         item.value
