@@ -5,7 +5,7 @@ require_relative "post_body_integrity"
 
 module AAuth
   # Internal preparation only. An admitted request has not been authenticated.
-  # This file intentionally is not loaded by the public verifier in this slice.
+  # It is used only by the private proof path, not the public verifier entry point.
   # Upstream framing, original field occurrences and raw target must be
   # checked by trusted ingress; a normal Hash cannot attest to them.
   # The caller must not mutate the inputs during admission.
