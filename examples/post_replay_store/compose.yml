@@ -1,0 +1,40 @@
+services:
+  database:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: replay_test
+      POSTGRES_PASSWORD: local-fixture-only
+      POSTGRES_DB: replay_test
+    volumes:
+      - state:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U replay_test -d replay_test"]
+      interval: 1s
+      timeout: 2s
+      retries: 30
+    networks: [isolated]
+  probe:
+    build:
+      context: .
+      args:
+        RUBY_VERSION: ${RUBY_VERSION:-3.4.13}
+    working_dir: /source
+    volumes:
+      - ../..:/source:ro
+    environment:
+      PGHOST: database
+      PGUSER: replay_test
+      PGPASSWORD: local-fixture-only
+      PGDATABASE: replay_test
+      PGCONNECT_TIMEOUT: "3"
+      PGOPTIONS: "-c statement_timeout=3000 -c lock_timeout=2000"
+    depends_on:
+      database:
+        condition: service_healthy
+    networks: [isolated]
+    command: ["ruby", "examples/post_replay_store/verify.rb"]
+networks:
+  isolated:
+    internal: true
+volumes:
+  state:

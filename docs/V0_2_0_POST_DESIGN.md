@@ -202,7 +202,7 @@ confirmation-key RFC 7638 thumbprint ([RFC 8037 §2 and Appendix A.3](https://ww
 use OKP `crv`, `kty`, `x` only), signed `created`, optional nonce (absent
 represented as empty), method, authority, path and query (absent empty, present
 empty `?`), and that verified digest. Include a versioned stable resource/trust
-namespace configured at startup (1–128 ASCII bytes). Use unambiguous
+namespace configured at startup (1–128 printable, non-space ASCII bytes). Use unambiguous
 byte length framing (32-bit big-endian length then bytes per field) and
 domain-separated SHA-256 for opaque keys. Use normalized signature-base values
 and integer creation time in canonical decimal form. Do not include raw token,
