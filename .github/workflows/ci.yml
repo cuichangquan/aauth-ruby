@@ -34,11 +34,13 @@ jobs:
           package_dir="$(mktemp -d)"
           trap 'rm -rf "$package_dir"' EXIT
           export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
-          gem build --strict aauth.gemspec --output "$package_dir/aauth-0.1.0.gem"
-          sha256sum "$package_dir/aauth-0.1.0.gem"
-          gem install --no-document --install-dir "$package_dir/installed" --clear-sources --source https://rubygems.org "$package_dir/aauth-0.1.0.gem"
+          version="$(ruby -Ilib -raauth/version -e 'puts AAuth::VERSION')"
+          artifact="$package_dir/aauth-$version.gem"
+          gem build --strict aauth.gemspec --output "$artifact"
+          sha256sum "$artifact"
+          gem install --no-document --install-dir "$package_dir/installed" --clear-sources --source https://rubygems.org "$artifact"
           cd "$package_dir"
-          GEM_HOME="$package_dir/installed" GEM_PATH="$package_dir/installed" ruby installed/gems/aauth-0.1.0/examples/price_lookup/demo.rb
+          GEM_HOME="$package_dir/installed" GEM_PATH="$package_dir/installed" ruby "installed/gems/aauth-$version/examples/price_lookup/demo.rb"
 
   docker:
     name: Docker installed-Gem demo

@@ -177,6 +177,41 @@ class VerifierTest < Minitest::Test
     assert_empty @calls
   end
 
+  def test_optional_token_start_time_accepts_numeric_boundary
+    @now = NOW + 0.5
+    request, @transport = freshly_signed(NOW, NOW + 20, NOW + 10, extra_claims: {"nbf" => @now})
+    assert verifier.verify_request(**request).success?
+  end
+
+  def test_token_constraints_fail_closed_before_discovery
+    [
+      {"nbf" => NOW + 0.5}, {"nbf" => nil}, {"nbf" => "not-a-numeric-date"},
+      {"nbf" => NOW + 20}, {"aud" => "https://other.example"}, {"aud" => nil}
+    ].each do |claims|
+      request, = freshly_signed(NOW, NOW + 20, NOW + 20, extra_claims: claims)
+      check_error @verifier.verify_request(**request), :invalid_jwt
+    end
+    assert_empty @calls
+  end
+
+  def test_unsupported_scheme_response_is_independent_of_signature_algorithm
+    headers = fixture.fetch(:headers).merge("signature-key" => "sig=jwks",
+                                            "signature" => "sig=:YWJj:")
+    result = @verifier.verify_request(**fixture(headers: headers))
+    check_error result, :unsupported_scheme
+    assert_equal "jwt", result.response_headers.fetch("Accept-Signature-Scheme")
+    assert_empty @calls
+  end
+
+  def test_optional_signature_metadata_uses_structured_field_strings
+    request, @transport = freshly_signed(NOW, NOW + 20, NOW + 10,
+                                         extra_params: ';nonce="request-1";tag="price-lookup"')
+    assert verifier.verify_request(**request).success?
+
+    request, = freshly_signed(NOW, NOW + 20, NOW + 10, extra_params: ';nonce=123')
+    check_error @verifier.verify_request(**request), :invalid_input
+  end
+
   def test_http_key_must_match_verified_token_confirmation
     request, @transport = freshly_signed(NOW, NOW + 20, NOW + 5, different_signer: true)
     check_error verifier.verify_request(**request), :invalid_signature
@@ -212,7 +247,7 @@ class VerifierTest < Minitest::Test
   private
 
   def freshly_signed(created, signature_exp, token_exp, token_type: "aa-agent+jwt", algorithm: "Ed25519",
-                     duplicate_claim: false, different_signer: false)
+                     duplicate_claim: false, different_signer: false, extra_claims: {}, extra_params: "")
     provider = OpenSSL::PKey.generate_key("ED25519")
     agent = OpenSSL::PKey.generate_key("ED25519")
     jwk = ->(key, kid) do
@@ -221,16 +256,17 @@ class VerifierTest < Minitest::Test
        "x" => b64(spki.value.fetch(1).value)}
     end
     protection = b64(JSON.generate("typ" => token_type, "alg" => algorithm, "kid" => "provider"))
-    payload = JSON.generate("iss" => ISSUER, "sub" => "aauth:Tea@provider.example", "jti" => "demo-token",
-                                "iat" => created, "exp" => token_exp, "dwk" => "aauth-agent.json",
-                                "cnf" => {"jwk" => jwk.call(agent, "agent")})
+    claims = {"iss" => ISSUER, "sub" => "aauth:Tea@provider.example", "jti" => "demo-token",
+              "iat" => created, "exp" => token_exp, "dwk" => "aauth-agent.json",
+              "cnf" => {"jwk" => jwk.call(agent, "agent")}}
+    payload = JSON.generate(claims.merge(extra_claims))
     payload = %({"jti":"duplicate",#{payload.delete_prefix("{")}) if duplicate_claim
     payload = b64(payload)
     signing_input = "#{protection}.#{payload}"
     token = "#{signing_input}.#{b64(provider.sign(nil, signing_input))}"
     signature_key = "sig=jwt;jwt=\"#{token}\""
     params = '("@method" "@authority" "@path" "@query" "signature-key")' +
-             ";created=#{created};expires=#{signature_exp};keyid=\"agent\";alg=\"ignored-personal-value\""
+             ";created=#{created};expires=#{signature_exp};keyid=\"agent\";alg=\"ignored-personal-value\"#{extra_params}"
     base = [
       '"@method": GET', '"@authority": shop.example', '"@path": /tea',
       '"@query": ?', "\"signature-key\": #{signature_key}", "\"@signature-params\": #{params}"

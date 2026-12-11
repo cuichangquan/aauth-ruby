@@ -14,19 +14,28 @@ v0.1.0 is published. The documented profile covers resource-side Agent Identity 
 
 ## Next action (P0)
 
-- [ ] Independently review v0.1.0 security and specification coverage against the pinned drafts.
-- [ ] Verify the published Gem in a clean environment on both supported Ruby series; run the five Docker example cases and record results, including exact version and source.
-- [ ] Review documented limits, dependencies, CI and release metadata; correct any stale installation instructions.
-- [ ] Record findings and decisions in an issue or review PR. Resolve release-blocking findings before feature expansion. Publish a patch only if warranted; otherwise proceed to v0.2.0.
+**Complete the v0.1.1 patch release before beginning v0.2.0.** Prepare the
+hash-verified artifact from the reviewed revision, wait for explicit maintainer
+publication approval, and verify the public archive on Ruby 3.4 and 4.0 after
+publication. A passing candidate is not a published fix.
 
-The roadmap itself does not constitute an audit or evidence that these checks have passed.
+- [x] Independently review v0.1.0's supported profile against the pinned drafts.
+- [x] Verify the published v0.1.0 archive and the five offline Docker cases on both supported Ruby series.
+- [x] Review dependencies, CI, release metadata and limits, and correct stale installation instructions.
+- [x] Record the decision and test evidence in the [P0 review](docs/P0_REVIEW_2026-12-11.md).
+- [ ] Publish the reviewed patch with maintainer approval and verify RubyGems, then complete its tag and release record.
+
+After the patch gate, plan POST body integrity and replay policy. Recheck
+[upstream Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23)
+before committing to another signing algorithm; its proposal does not change
+this review's pinned baseline.
 
 ## Release sequence
 
 | Target | Priority | Scope | Status |
 | --- | --- | --- | --- |
 | v0.1.0 | — | Initial Agent Identity Access verification | Released |
-| v0.1.x | P0 | Quality, security, specification alignment and published-package checks | Next |
+| v0.1.1 | P0 | Supported-profile validation and distribution hardening | Candidate; publication not approved |
 | v0.2.0 | P1 | POST and signed content-digest verification; ES256 support | Planned |
 | v0.3.0 | P1 | Agent-side request signing SDK | Planned |
 | v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | Planned |

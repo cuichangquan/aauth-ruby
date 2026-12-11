@@ -13,13 +13,15 @@ supported inputs and exclusions.
 3. Install those exact bytes in a fresh Gem home outside the repository.
    Run the packaged `examples/price_lookup/demo.rb` and verify all five
    expected cases. Never validate a path dependency in place of the archive.
-4. Recheck the RubyGems name and version. First publication is a separate
+4. Recheck the RubyGems name and version. Each publication is a separate
    maintainer decision. Once approved, publish only the already verified
    artifact, using the maintainer's normal RubyGems MFA workflow.
-5. Download public `aauth` 0.1.0, compare its SHA-256 and repeat the demo
-   against the public delivery:
+5. Download the exact published version, compare its SHA-256 and repeat the demo
+   on both supported Ruby series. The public Docker target deliberately pins
+   the currently published version until a maintainer updates that pin:
    `AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo`.
-6. Create the version tag on the exact release commit and publish a GitHub
+6. Update the published smoke-run pin and README version to match the published Gem.
+   Create the version tag on the exact release commit and publish a GitHub
    Release with the scope, limitations, verified results and public hash.
    Confirm the registry documentation link and record any pending checks.
 

@@ -75,11 +75,12 @@ module Example
   end
 end
 
+expected_version = ENV.fetch("AAUTH_EXPECTED_VERSION", "0.1.1")
 installed = Gem.loaded_specs.fetch("aauth")
 entrypoint = File.realpath(File.join(installed.full_gem_path, "lib", "aauth.rb"))
-unless installed.version.to_s == "0.1.0" &&
+unless installed.version.to_s == expected_version &&
        $LOADED_FEATURES.any? { |path| path.end_with?("/aauth.rb") && File.realpath(path) == entrypoint }
-  abort "expected the installed aauth 0.1.0 Gem"
+  abort "expected the installed aauth #{expected_version} Gem"
 end
 
 provider = OpenSSL::PKey.generate_key("ED25519")

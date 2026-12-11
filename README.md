@@ -1,6 +1,6 @@
 # AAuth Ruby
 
-[日本語](README.ja.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+[日本語](README.ja.md) · [Changelog](CHANGELOG.md) · [Roadmap](https://github.com/cuichangquan/aauth-ruby/blob/main/ROADMAP.md)
 
 An independent Ruby SDK for receiving signed agent requests under
 [Agent Auth (AAuth)](https://openid.net/wg/aauth/). It verifies the agent's identity.
@@ -8,13 +8,14 @@ An independent Ruby SDK for receiving signed agent requests under
 
 ## Try it with Docker
 
-From the repository root, with Docker and Compose available:
+From the repository root, with Docker and Compose available, try the
+[published RubyGems package](https://rubygems.org/gems/aauth/versions/0.1.0):
 
 ```sh
-docker compose -f examples/price_lookup/compose.yml run --build --rm demo
+AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
 ```
 
-The build installs the candidate Gem. The container then runs five checks with
+The build installs the published Gem without compiling or loading a checkout of the SDK. The container then runs five checks with
 fresh test keys and in-memory issuer discovery. The [example code](examples/price_lookup/demo.rb)
 models HTTP response statuses in process rather than starting a web server. It needs no host Ruby, does not
 listen on a port, and has no runtime network access. **No order or payment is made.**
@@ -27,15 +28,16 @@ listen on a port, and has no runtime network access. **No order or payment is ma
 | Valid signature from an agent denied by application policy | 403 |
 | Initial request without credentials | 401, `AAuth-Requirement: requirement=agent-token` |
 
-After version 0.1.0 is published to RubyGems, the same command with
-`AAUTH_INSTALL_SOURCE=rubygems` prefixed installs that published version instead,
-without building the local Gem. The checks fail the command if an outcome differs.
+The command exits nonzero on an unexpected result. Contributors can omit
+`AAUTH_INSTALL_SOURCE=rubygems` to build and test the unreleased candidate instead.
+See the [roadmap](https://github.com/cuichangquan/aauth-ruby/blob/main/ROADMAP.md) for the P0 patch gate.
 
 ## Add verification to a Ruby API
 
-Requires MRI Ruby 3.4 or 4.0, RubyGems 3.5.3 or later, and an OpenSSL build with Ed25519 support. Once 0.1.0 is available on RubyGems, add
+Requires MRI Ruby 3.4 or 4.0, RubyGems 3.5.3 or later, and an OpenSSL build with Ed25519 support. To try the published baseline, add
 `gem "aauth", "= 0.1.0"` to your Gemfile and run `bundle install`.
-Use one verifier per application configuration so it can reuse issuer keys.
+Reuse a long-lived verifier for each trust configuration. Cache state and the
+refresh limit are not shared across processes or verifier instances.
 
 ```ruby
 require "aauth"
