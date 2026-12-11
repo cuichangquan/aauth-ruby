@@ -1,0 +1,29 @@
+{
+  "language": "python",
+  "now": 1800000000,
+  "issuer": "https://python-issuer.example",
+  "agent_id": "aauth:interop@python-issuer.example",
+  "jwks": {
+    "keys": [
+      {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "alg": "Ed25519",
+        "kid": "python-issuer",
+        "x": "0EdyvDKrzh0C0K4WZn4FgWI0fFqYqJkHDxjsv5l0vE8"
+      }
+    ]
+  },
+  "method": "POST",
+  "authority": "shop.example",
+  "target": "/prices/tea?tag=umami&tag=%E8%8C%B6",
+  "body_b64": "eyJ0ZWEiOiAi546J6ZyyIiwgInF1YW50aXR5IjogMn0K",
+  "signature_base": "\"@method\": POST\n\"@authority\": shop.example\n\"@path\": /prices/tea\n\"@query\": ?tag=umami&tag=%E8%8C%B6\n\"signature-key\": py=jwt;jwt=\"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoicHl0aG9uLWlzc3VlciIsInR5cCI6ImFhLWFnZW50K2p3dCJ9.eyJpc3MiOiJodHRwczovL3B5dGhvbi1pc3N1ZXIuZXhhbXBsZSIsInN1YiI6ImFhdXRoOmludGVyb3BAcHl0aG9uLWlzc3Vlci5leGFtcGxlIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwMDAzMDAsImp0aSI6InB5dGhvbi1jb250cm9sbGVkLWZpeHR1cmUiLCJkd2siOiJhYXV0aC1hZ2VudC5qc29uIiwiY25mIjp7Imp3ayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJFZDI1NTE5IiwiYWxnIjoiRWQyNTUxOSIsImtpZCI6InB5dGhvbi1hZ2VudCIsIngiOiJpOTZtUm8xdEpXeERKeXJ5ZGIxWUhtYWZUYi1hRjVKOWFuLXppNFlIV1NnIn19fQ.qz_VynUuaCk0I6oKY79x6CQtKPUFS2ieTOWhNOsnhE2jo7PiQVZnwlMPszuk-fN1MOi2ngxO7ZHM2z16U5BbAw\"\n\"content-digest\": sha-256=:BsBnNRyieJdBOhmZgrcFM6kav/XRA5EknVOnYrsZgc8=:\n\"content-type\": Application/JSON\n\"@signature-params\": (\"@method\" \"@authority\" \"@path\" \"@query\" \"signature-key\" \"content-digest\" \"content-type\");created=1800000000;keyid=\"python-agent\";nonce=\"python-post-1\"",
+  "headers": {
+    "Signature-Key": "py=jwt;jwt=\"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoicHl0aG9uLWlzc3VlciIsInR5cCI6ImFhLWFnZW50K2p3dCJ9.eyJpc3MiOiJodHRwczovL3B5dGhvbi1pc3N1ZXIuZXhhbXBsZSIsInN1YiI6ImFhdXRoOmludGVyb3BAcHl0aG9uLWlzc3Vlci5leGFtcGxlIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwMDAzMDAsImp0aSI6InB5dGhvbi1jb250cm9sbGVkLWZpeHR1cmUiLCJkd2siOiJhYXV0aC1hZ2VudC5qc29uIiwiY25mIjp7Imp3ayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJFZDI1NTE5IiwiYWxnIjoiRWQyNTUxOSIsImtpZCI6InB5dGhvbi1hZ2VudCIsIngiOiJpOTZtUm8xdEpXeERKeXJ5ZGIxWUhtYWZUYi1hRjVKOWFuLXppNFlIV1NnIn19fQ.qz_VynUuaCk0I6oKY79x6CQtKPUFS2ieTOWhNOsnhE2jo7PiQVZnwlMPszuk-fN1MOi2ngxO7ZHM2z16U5BbAw\"",
+    "Signature-Input": "py=(\"@method\" \"@authority\" \"@path\" \"@query\" \"signature-key\" \"content-digest\" \"content-type\");created=1800000000;keyid=\"python-agent\";nonce=\"python-post-1\"",
+    "Signature": "py=:yhGgscA7LaU8DMPAXHN7JhZlEAZG07StYStzZ1tue893oIOqbiND1r5It0ERSql6TnwQ64gX4Rn8ftG9Q3jWBQ==:",
+    "Content-Type": "Application/JSON",
+    "Content-Digest": "sha-256=:BsBnNRyieJdBOhmZgrcFM6kav/XRA5EknVOnYrsZgc8=:"
+  }
+}

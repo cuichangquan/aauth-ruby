@@ -1,0 +1,29 @@
+{
+  "agent_id": "aauth:interop@go-issuer.example",
+  "authority": "shop.example",
+  "body_b64": "eyJ0ZWEiOiLnjoTnsbPojLYiLCJxdWFudGl0eSI6NH0K",
+  "headers": {
+    "Content-Digest": "sha-256=:Gg5mWji0dZ6Z7XYM7BJ9Ku6vdUdlRHAkX/aY9vWJtvc=:",
+    "Content-Type": "application/json",
+    "Signature": "go=:gpi+U7R0L2D2PGgGsQia9WpzQjB2i2w2/atP/Cz+vdV0hVtuJHrs4/M/u6ijCQKp41qJMqqETBeVTivS41yBDQ==:",
+    "Signature-Input": "go=(\"@method\" \"@authority\" \"@path\" \"@query\" \"content-type\" \"content-digest\" \"signature-key\");created=1800000000;keyid=\"go-agent\"",
+    "Signature-Key": "go=jwt;jwt=\"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiZ28taXNzdWVyIiwidHlwIjoiYWEtYWdlbnQrand0In0.eyJjbmYiOnsiandrIjp7ImFsZyI6IkVkMjU1MTkiLCJjcnYiOiJFZDI1NTE5Iiwia2lkIjoiZ28tYWdlbnQiLCJrdHkiOiJPS1AiLCJ4IjoiMkNId005T0dSY0JhRXd6WG9FcHlQOG9wNGctZzFlT2lFR2xuSTlTM19JbyJ9fSwiZHdrIjoiYWF1dGgtYWdlbnQuanNvbiIsImV4cCI6MTgwMDAwMDMwMCwiaWF0IjoxODAwMDAwMDAwLCJpc3MiOiJodHRwczovL2dvLWlzc3Vlci5leGFtcGxlIiwianRpIjoiZ28tY29udHJvbGxlZC1maXh0dXJlIiwic3ViIjoiYWF1dGg6aW50ZXJvcEBnby1pc3N1ZXIuZXhhbXBsZSJ9.GwEi49TjnylZS497dpEpJNmxQvX2Bc_nDA8cDybKNWSM140SsPLorseV5a-Y-QtfHRmXAVouQduvAC2RXNhDDA\""
+  },
+  "issuer": "https://go-issuer.example",
+  "jwks": {
+    "keys": [
+      {
+        "alg": "Ed25519",
+        "crv": "Ed25519",
+        "kid": "go-issuer",
+        "kty": "OKP",
+        "x": "UutoalzRYq82owuywX5zOGlJiFfz_zRxI_FRyWQ5brM"
+      }
+    ]
+  },
+  "language": "go",
+  "method": "POST",
+  "now": 1800000000,
+  "signature_base": "\"@method\": POST\n\"@authority\": shop.example\n\"@path\": /prices/%74ea\n\"@query\": ?\n\"content-type\": application/json\n\"content-digest\": sha-256=:Gg5mWji0dZ6Z7XYM7BJ9Ku6vdUdlRHAkX/aY9vWJtvc=:\n\"signature-key\": go=jwt;jwt=\"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiZ28taXNzdWVyIiwidHlwIjoiYWEtYWdlbnQrand0In0.eyJjbmYiOnsiandrIjp7ImFsZyI6IkVkMjU1MTkiLCJjcnYiOiJFZDI1NTE5Iiwia2lkIjoiZ28tYWdlbnQiLCJrdHkiOiJPS1AiLCJ4IjoiMkNId005T0dSY0JhRXd6WG9FcHlQOG9wNGctZzFlT2lFR2xuSTlTM19JbyJ9fSwiZHdrIjoiYWF1dGgtYWdlbnQuanNvbiIsImV4cCI6MTgwMDAwMDMwMCwiaWF0IjoxODAwMDAwMDAwLCJpc3MiOiJodHRwczovL2dvLWlzc3Vlci5leGFtcGxlIiwianRpIjoiZ28tY29udHJvbGxlZC1maXh0dXJlIiwic3ViIjoiYWF1dGg6aW50ZXJvcEBnby1pc3N1ZXIuZXhhbXBsZSJ9.GwEi49TjnylZS497dpEpJNmxQvX2Bc_nDA8cDybKNWSM140SsPLorseV5a-Y-QtfHRmXAVouQduvAC2RXNhDDA\"\n\"@signature-params\": (\"@method\" \"@authority\" \"@path\" \"@query\" \"content-type\" \"content-digest\" \"signature-key\");created=1800000000;keyid=\"go-agent\"",
+  "target": "/prices/%74ea?"
+}

@@ -15,7 +15,7 @@ claim. It does not permit a business operation or promise exactly-once effects.
   across workers and restarts. No early eviction, fallback, automatic retry,
   or deleting a reservation when authorization or business work fails.
   Monitor verifier/store clock alignment and fail closed when durability or
-  timing is uncertain. The [PostgreSQL probe](../examples/post_replay_store/)
+  timing is uncertain. The [PostgreSQL probe](https://github.com/cuichangquan/aauth-ruby/tree/main/examples/post_replay_store)
   is disposable verification, not a production adapter.
 - At the HTTPS server/proxy boundary, reject ambiguous framing, duplicate
   proof/body fields and trailers **before** header normalization/coalescing.

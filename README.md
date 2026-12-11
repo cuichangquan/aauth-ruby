@@ -79,6 +79,19 @@ The app owns HTTP status mapping and authorization. For example:
 | `:key_unavailable` | Do not authorize; for example, return 503 for a temporary discovery outage |
 | Verified identity denied by policy | 403 without signature-error or negotiation headers |
 
+## Opt-in POST in the v0.2.0 release candidate
+
+The published v0.1.1 package above supports GET only. The v0.2.0 candidate
+adds opt-in resource-side POST for bounded, unencoded JSON. It verifies the
+signed `Content-Digest` and `Content-Type`, requires a host-provided shared
+atomic replay store, and returns the exact verified body only after all checks.
+GET remains supported with the same API. This does not authorize app actions.
+
+See the [POST integration guide](docs/POST_INTEGRATION.md) for configuration and
+trusted-ingress requirements. Omit `AAUTH_INSTALL_SOURCE=rubygems` from the
+Docker command to test the locally built candidate with GET and the independent
+Python/Go POST fixtures. That mode does not publish or use a live issuer.
+
 ## Profile and limits
 
 - API-side **Agent Identity Access** from [AAuth Protocol 1.0 draft 00](https://openid.net/specs/aauth-protocol-1_0-00.html) and [OpenID Signature Keys 1.0 draft 00](https://openid.net/specs/openid-signature-keys-1_0-00.html): bodyless GET, Ed25519 only, and an explicit list of trusted HTTPS issuers. This draft profile is not a claim of full AAuth conformance.

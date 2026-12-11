@@ -1,0 +1,28 @@
+{
+  "language": "python-sdk",
+  "now": 1800000000,
+  "issuer": "https://python-sdk.example",
+  "agent_id": "aauth:interop@python-sdk.example",
+  "method": "POST",
+  "authority": "shop.example",
+  "target": "/prices/tea?tag=python",
+  "body_b64": "eyJ0ZWEiOiAi546J6ZyyIiwgInF1YW50aXR5IjogNX0K",
+  "headers": {
+    "Content-Type": "application/json",
+    "Signature-Key": "sig=jwt;jwt=\"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoicHktc2RrLWlzc3VlciIsInR5cCI6ImFhLWFnZW50K2p3dCJ9.eyJpc3MiOiJodHRwczovL3B5dGhvbi1zZGsuZXhhbXBsZSIsInN1YiI6ImFhdXRoOmludGVyb3BAcHl0aG9uLXNkay5leGFtcGxlIiwiZHdrIjoiYWF1dGgtYWdlbnQuanNvbiIsImp0aSI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMSIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjoxODAwMDAwMzAwLCJjbmYiOnsiandrIjp7Imt0eSI6Ik9LUCIsImNydiI6IkVkMjU1MTkiLCJhbGciOiJFZDI1NTE5Iiwia2lkIjoicHktc2RrLWFnZW50IiwieCI6ImFTWDNMbjZvWFN6N05aNzJHckMySTBMdjJwdzZXbGxvUnpJdkxCNHBJREUifX19.Cm7JGnPCh_tq3ecsjB0Csq55E4fHkZQQbIdDIOBaqUYm-XQIs-vLRkiTfCCiMn4QRfQfVFI8ECWRwwsBPf72BQ\"",
+    "Content-Digest": "sha-256=:7Oq/x6MAmVyzE2jZetZMV2JJobJ3ymp/p+guVA4t6qU=:",
+    "Signature-Input": "sig=(\"@method\" \"@authority\" \"@path\" \"@query\" \"content-digest\" \"content-type\" \"signature-key\");created=1800000000",
+    "Signature": "sig=:zD4AYzsog3I/Jt0iOo8pgJrBI2IBdVvp4MgDk724Mllge9RkKYryaPCjkvgbGj+7hcQy9XqERfVnKvmATFW6CQ==:"
+  },
+  "jwks": {
+    "keys": [
+      {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "alg": "Ed25519",
+        "kid": "py-sdk-issuer",
+        "x": "nJh3AjovHA8rbTpq08e7Vd6JkOnVAiwJimmcsOQwUVE"
+      }
+    ]
+  }
+}

@@ -14,12 +14,12 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Next action (P1)
 
-**Independently review and verify the complete opt-in POST profile.**
-The opt-in POST API and [ingress/application guide](docs/POST_INTEGRATION.md)
-are implemented for source review. Run independent Python/Go fixtures,
-prove the raw request contract on a named ingress and review the complete
-implementation and adapter before preparing a release. GET remains unchanged;
-the released Gem is still v0.1.1.
+**Approve the verified v0.2.0 candidate before publication.**
+See the [quality evidence](docs/V0_2_0_RELEASE_EVIDENCE.md). Build and record
+the exact approved archive and SHA-256. RubyGems publication requires a
+separate maintainer decision. After publication, independently download and
+verify those bytes on both Ruby series, tag their exact commit, and update
+the public Docker pin and README. Until then the official Gem is v0.1.1.
 
 The design pins Protocol and Signature Keys draft 00; the 0.2.0 slice remains
 Ed25519-only. Recheck [upstream Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23)
@@ -43,7 +43,7 @@ that POST is available or interoperates today.
 | --- | --- | --- | --- |
 | v0.1.0 | — | Initial Agent Identity Access verification | Released |
 | v0.1.1 | P0 | Supported-profile validation and distribution hardening | Released and verified |
-| v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Opt-in API candidate; independent and ingress verification next |
+| v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Quality-verified candidate; publication decision pending |
 | v0.3.0 | P1 | Agent-side request signing SDK | Planned |
 | v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | Planned |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |

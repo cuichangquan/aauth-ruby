@@ -54,7 +54,18 @@ MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必�
 | `:key_unavailable` | 操作を許可せず、一時的な障害として503などを返す |
 | 身元確認済みだがアプリが拒否 | 403。署名エラーや方式の案内は返さない |
 
-## 初版の範囲
+## v0.2.0候補のPOST
+
+上記の公開済みv0.1.1はGETのみです。v0.2.0候補では、明示的に設定したときだけ
+サイズ制限付きJSONのPOSTを検証します。署名対象の `Content-Digest` と
+`Content-Type`、共有ストアによる再送判定のすべてに通った場合だけ、検証済みの
+本文を返します。既存GETのAPIは変わらず、アプリの認可は別です。
+
+設定と信頼済み受信基盤の条件は[POST導入ガイド](docs/POST_INTEGRATION.md)を参照してください。
+Dockerコマンドの `AAUTH_INSTALL_SOURCE=rubygems` を外すと、手元の候補Gemで
+GETとPython・Goの署名付きPOSTを検証できます。Gemの公開や実発行者への接続は行いません。
+
+## 公開版の範囲
 
 - [AAuth Protocol 1.0 draft 00](https://openid.net/specs/aauth-protocol-1_0-00.html) と
   [OpenID Signature Keys 1.0 draft 00](https://openid.net/specs/openid-signature-keys-1_0-00.html)

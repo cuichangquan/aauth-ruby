@@ -1,0 +1,29 @@
+{
+  "agent_id": "aauth:interop@go-sdk.example",
+  "authority": "shop.example",
+  "body_b64": "eyJ0ZWEiOiLnjoTnsbPojLYiLCJxdWFudGl0eSI6Nn0K",
+  "headers": {
+    "Content-Digest": "sha-256=:BQD7C9XpUGO/0nLIbxBR0N4PE0cQ6V9r/5zLREWV/IY=:",
+    "Content-Type": "application/json",
+    "Signature": "sig=:4B41AWZ0DCiOELVNvPKLaPK/Ohq2UvAOvqc+VFaDOwGM5zyp+BJp0hjbIcsgZiXyMjOjl0z3SLc4dvRkxj+bBw==:",
+    "Signature-Input": "sig=(\"@method\" \"@authority\" \"@path\" \"signature-key\" \"content-digest\" \"content-type\" \"@query\");created=1796994706;keyid=\"ZBcie2NwRC6sIRPJwPIgRxFXFHX9k6lW-xNr1kxiTog\"",
+    "Signature-Key": "sig=jwt;jwt=\"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiNGFsdW5aUmUyN2lsOW9pQ29oQ1N4anhBYUhVY2FkekZFczA2Tm5lLXBVYyIsInR5cCI6ImFhLWFnZW50K2p3dCJ9.eyJkd2siOiJhYXV0aC1hZ2VudC5qc29uIiwiY25mIjp7Imp3ayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJFZDI1NTE5IiwieCI6Im1GLVd4VEZEekktNURBSDlNMEs4ekE2NFQyYXdOS0tkUWMtdld4R25kaGsiLCJraWQiOiJaQmNpZTJOd1JDNnNJUlBKd1BJZ1J4RlhGSFg5azZsVy14TnIxa3hpVG9nIiwiYWxnIjoiRWQyNTUxOSIsInVzZSI6InNpZyJ9fSwiaXNzIjoiaHR0cHM6Ly9nby1zZGsuZXhhbXBsZSIsInN1YiI6ImFhdXRoOmludGVyb3BAZ28tc2RrLmV4YW1wbGUiLCJleHAiOjE3OTY5OTUwMDYsImlhdCI6MTc5Njk5NDcwNiwianRpIjoiZ28tc2RrLWZpeHR1cmUifQ.Z-gDYSgUzQOHXXJkJV6B6qniL5dADoha2y73ccmqzftohUykzqwzxI8C_s3gS-LW59Ewb9UcZV82BSp-WbP-Ag\""
+  },
+  "issuer": "https://go-sdk.example",
+  "jwks": {
+    "keys": [
+      {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "orApV4vqbypL7mZNOnRl1ktzhN2BHzZKU00ucrnbNuY",
+        "kid": "4alunZRe27il9oiCohCSxjxAaHUcadzFEs06Nne-pUc",
+        "alg": "Ed25519",
+        "use": "sig"
+      }
+    ]
+  },
+  "language": "go-sdk",
+  "method": "POST",
+  "now": 1796994706,
+  "target": "/prices/tea?tag=go\u0026tag=%E8%8C%B6"
+}

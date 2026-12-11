@@ -9,3 +9,9 @@
 !examples
 !examples/price_lookup
 !examples/price_lookup/demo.rb
+!docs
+!docs/POST_INTEGRATION.md
+!examples/post_wire
+!examples/post_wire/demo.rb
+!examples/post_wire/fixtures
+!examples/post_wire/fixtures/*.json
