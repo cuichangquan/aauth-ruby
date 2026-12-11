@@ -22,7 +22,7 @@ publication. A passing candidate is not a published fix.
 - [x] Independently review v0.1.0's supported profile against the pinned drafts.
 - [x] Verify the published v0.1.0 archive and the five offline Docker cases on both supported Ruby series.
 - [x] Review dependencies, CI, release metadata and limits, and correct stale installation instructions.
-- [x] Record the decision and test evidence in the [P0 review](docs/P0_REVIEW_2026-12-11.md).
+- [x] Record the decision and test evidence in the [P0 review](docs/P0_REVIEW_2026-12-11.md) and [PR #4](https://github.com/cuichangquan/aauth-ruby/pull/4).
 - [ ] Publish the reviewed patch with maintainer approval and verify RubyGems, then complete its tag and release record.
 
 After the patch gate, plan POST body integrity and replay policy. Recheck
