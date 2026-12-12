@@ -16,7 +16,7 @@ class DemoReplayStore
   end
 end
 
-expected = ENV.fetch("AAUTH_EXPECTED_VERSION", "0.3.1")
+expected = ENV.fetch("AAUTH_EXPECTED_VERSION", "0.4.0")
 spec = Gem.loaded_specs.fetch("aauth")
 entry = File.realpath(File.join(spec.full_gem_path, "lib", "aauth.rb"))
 unless spec.version.to_s == expected &&

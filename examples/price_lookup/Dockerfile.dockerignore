@@ -11,6 +11,15 @@
 !examples/price_lookup/demo.rb
 !docs
 !docs/POST_INTEGRATION.md
+!docs/SIGNING.md
+!examples/signed_requests
+!examples/signed_requests/README.md
+!examples/signed_requests/run.rb
+!examples/signed_requests/ingress.cjs
+!examples/post_replay_store
+!examples/post_replay_store/postgres_store.rb
+!examples/rails
+!examples/rails/**
 !examples/post_wire
 !examples/post_wire/demo.rb
 !examples/post_wire/fixtures

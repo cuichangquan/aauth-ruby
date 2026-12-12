@@ -15,6 +15,11 @@ abort "package name or version mismatch" unless package.spec.name == "aauth" && 
 Dir.mktmpdir("aauth-package-check") do |dir|
   package.extract_files(dir)
   read = ->(relative) { File.read(File.join(dir, relative), encoding: "UTF-8") }
+  %w[examples/rails/run.sh examples/rails/check_get.rb examples/rails/check_post.rb
+     examples/rails/check_a2a.rb examples/signed_requests/run.rb
+     examples/signed_requests/ingress.cjs examples/post_replay_store/postgres_store.rb].each do |path|
+    abort "packaged example mismatch: #{path}" unless read.call(path) == File.read(path, encoding: "UTF-8")
+  end
   version_source = read.call("lib/aauth/version.rb")
   abort "source version mismatch" unless version_source.include?("VERSION = \"#{candidate}\"")
   changelog = read.call("CHANGELOG.md")

@@ -15,6 +15,13 @@ Gem::Specification.new do |spec|
   spec.files = Dir.glob("lib/**/*.rb").sort + %w[
     README.md README.ja.md LICENSE CHANGELOG.md docs/POST_INTEGRATION.md docs/SIGNING.md
     examples/price_lookup/demo.rb examples/post_wire/demo.rb examples/signed_requests/README.md
+    examples/signed_requests/run.rb examples/signed_requests/ingress.cjs
+    examples/post_replay_store/postgres_store.rb
+    examples/rails/Dockerfile examples/rails/Dockerfile.dockerignore examples/rails/README.md
+    examples/rails/compose.yml examples/rails/post.yml examples/rails/run.sh examples/rails/check_fields.cjs
+    examples/rails/application.rb examples/rails/database.rb examples/rails/fixture.rb
+    examples/rails/endpoint.rb examples/rails/post_endpoint.rb examples/rails/task_endpoint.rb
+    examples/rails/check_get.rb examples/rails/check_post.rb examples/rails/check_a2a.rb
     examples/post_wire/fixtures/python_post.json examples/post_wire/fixtures/go_post.json
     examples/post_wire/fixtures/python_sdk_post.json examples/post_wire/fixtures/go_sdk_post.json
   ]

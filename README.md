@@ -6,8 +6,9 @@ An independent Ruby SDK for receiving signed agent requests under
 [Agent Auth (AAuth)](https://openid.net/wg/aauth/). It verifies the agent's identity.
 **Your application decides what that identity may do.**
 
-**Release status:** v0.3.1 is published on RubyGems. The public Docker examples
-and Gemfile snippet use that verified release.
+**Release status:** At the v0.4.0 candidate build, v0.3.1 was the verified
+RubyGems version. The public Docker and Gemfile examples below pin that release.
+See [RubyGems](https://rubygems.org/gems/aauth) for current availability.
 
 ## Try it with Docker
 
@@ -47,6 +48,14 @@ Run all three checks from the repository root with Docker Compose.
 
 ```sh
 sh examples/rails/run.sh
+```
+
+The v0.4.0 package also includes the examples. With that version installed,
+you can run them without a checkout. The Docker build uses the public SDK
+pin described in the [Rails guide](examples/rails/README.md).
+
+```sh
+sh "$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.4.0").full_gem_path')/examples/rails/run.sh"
 ```
 
 ## Sign requests

@@ -13,7 +13,8 @@ module RailsFixture
     spec = Gem.loaded_specs.fetch("aauth")
     expected = File.realpath(File.join(spec.full_gem_path, "lib", "aauth.rb"))
     loaded = $LOADED_FEATURES.any? { |path| path.end_with?("/aauth.rb") && File.realpath(path) == expected }
-    raise "expected the installed aauth 0.3.1" unless loaded && spec.version.to_s == "0.3.1"
+    version = ENV.fetch("AAUTH_EXPECTED_VERSION")
+    raise "expected the installed aauth #{version}" unless loaded && spec.version.to_s == version
 
     puts "Ruby #{RUBY_VERSION} / Rails #{Rails.version} / Rack #{Rack.release} / aauth #{spec.version}"
   end

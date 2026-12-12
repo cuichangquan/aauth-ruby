@@ -1,10 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (unreleased)
 
 - Add a local signed A2A Task example using the published a2a-rails Gem.
 - Show Rails POST verification with a shared PostgreSQL replay store.
-- Add a repository example of a signed HTTPS GET to a Rails API using the published Gem.
+- Ship the runnable Rails examples in the Gem, including a signed HTTPS GET
+  to a Rails controller. See the [Rails guide](examples/rails/README.md).
+- Keep the SDK independent of Rails and A2A. Existing GET and POST response
+  fields, Ruby diagnostics and runtime dependencies are unchanged.
 
 ## 0.3.1 (2026-12-12)
 

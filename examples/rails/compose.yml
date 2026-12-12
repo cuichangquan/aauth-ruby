@@ -6,6 +6,8 @@ services:
       dockerfile: rails/Dockerfile
       args:
         RUBY_VERSION: ${RUBY_VERSION:-3.4.13}
+        AAUTH_RAILS_VERSION: ${AAUTH_RAILS_VERSION:-}
+        AAUTH_ARCHIVE_SHA256: ${AAUTH_ARCHIVE_SHA256:-}
     network_mode: none
     read_only: true
     tmpfs:

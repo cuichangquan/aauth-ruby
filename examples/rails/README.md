@@ -14,8 +14,9 @@ project on exit. To run **only GET** without a database:
 docker compose -f examples/rails/compose.yml run --build --rm demo
 ```
 
-The build installs `aauth 0.3.1` from RubyGems. Only the examples enter
-the image. Set `RUBY_VERSION=4.0.10` before the command to run the other
+By default the build installs `aauth 0.3.1` from RubyGems. Once another
+version is available on RubyGems, use `AAUTH_RAILS_VERSION=0.4.0 sh examples/rails/run.sh`
+to try it explicitly. The SDK source tree is never copied into the image. Set `RUBY_VERSION=4.0.10` before the command to run the other
 CI version (default 3.4.13). The API uses Rails 8.1.4.1 (railties and
 Action Pack), Rack 3.2.7 and Node 22.24.0. The GET demo needs no database,
 account or host Ruby. The GET container has no external network.

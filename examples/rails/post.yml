@@ -21,6 +21,8 @@ services:
       target: post
       args:
         RUBY_VERSION: ${RUBY_VERSION:-3.4.13}
+        AAUTH_RAILS_VERSION: ${AAUTH_RAILS_VERSION:-}
+        AAUTH_ARCHIVE_SHA256: ${AAUTH_ARCHIVE_SHA256:-}
     environment:
       PGHOST: database
       PGUSER: replay_test

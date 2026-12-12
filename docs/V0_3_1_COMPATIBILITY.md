@@ -26,8 +26,9 @@ proposal and does not change this decision.
 Do not change the GET wire value in a patch: callers already receive it
 from `Result#response_headers`, and exact-matching clients or operational
 metrics can depend on it. [v0.2.0 evidence](V0_2_0_RELEASE_EVIDENCE.md) documents
-why it was retained. There is no access-control change. Plan a documented
-GET normalization separately for v0.4.0, subject to maintainer approval:
-consumers accept either wire value during the transition, while local diagnostics
+why it was retained. There is no access-control change. The v0.4.0 examples keep
+these values as well. A future normalization requires a separate migration
+decision and maintainer approval. During a transition,
+consumers should accept either wire value, while local diagnostics
 and issuer metadata errors keep their existing meanings. Authorization must deny
 on either value; telemetry can use the local error symbol where available.
