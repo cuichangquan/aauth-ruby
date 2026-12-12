@@ -21,14 +21,14 @@ matched the approved SHA-256 and exercised the same Gem on Ruby 3.4.13 and 4.0.1
 
 ## Next action
 
-Repeat one Sidecat-issued signed GET on a host with ordinary direct public
-DNS and HTTPS, without an injected key transport. The [external interop
-record](research/external_040/README.md) shows live issuance and hosted Rust/Go
-GET acceptance and separates local Ruby verification via a fetched JWKS snapshot.
-Do not count hosted POST or default discovery as proven. Keep [GET error
-compatibility](docs/V0_3_1_COMPATIBILITY.md) until a separate migration is approved.
-No patch release is needed for these findings. Resource-Managed Access remains
-the next planned feature, not part of this verification.
+Complete the remaining stock-discovery check on Ruby 4.0 using a direct
+public DNS and HTTPS environment. The [external interop record](research/external_040/README.md)
+now includes a stock verifier pass on Ruby 3.4, as well as live issuance,
+hosted Rust/Go GET acceptance, and separate loopback HTTPS results on both Ruby
+versions. Hosted POST remains unverified. Keep
+[GET error compatibility](docs/V0_3_1_COMPATIBILITY.md) until a separate
+migration is approved. No patch release is needed for these findings.
+Resource-Managed Access remains the next planned feature.
 
 ## Completed P0 gate
 
@@ -69,7 +69,7 @@ the next planned feature, not part of this verification.
 | P1 (done in v0.2.0) | Replay protection | Decide policy, storage and concurrency semantics; document guarantees and limitations before enabling |
 | P1 (done in v0.3.0) | Agent-side signing | Documented sender API interoperable with independent implementations |
 | P2 (done in v0.4.0) | Rails integration example | Clear, safe adoption guidance without a Rails dependency in the core |
-| P2 | Live cross-language interoperability | Hosted issuance and outgoing GET verified; default direct discovery and hosted POST remain unverified |
+| P2 | Live cross-language interoperability | Hosted issuance and GET verified; stock discovery verified on Ruby 3.4, Ruby 4.0 and hosted POST still open |
 | P2 (done in v0.4.0) | A2A Rails integration example | Practical signed request flow without coupling the core to A2A |
 | P3 | Remaining access modes | Incremental, specification-aligned support |
 

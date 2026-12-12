@@ -14,21 +14,27 @@ changed. The tested archive was downloaded, not built from this checkout:
 | --- | --- | --- |
 | Hosted Sidecat Rust Agent Provider | 201 enrollment; 200 refresh | Two ephemeral test keys, with the first acting as the durable key for this run. The provider signed the returned Agent Token. |
 | Python agent to local Ruby API, hosted token | GET and JSON POST: 200; exact subject and request target match | The pinned independent Python SDK signed each message. The Ruby HTTPS transport sent the HTTP/1.1 request through the installed Gem's loopback TCP relay and TLS ingress to Ruby. Ruby used a fixed snapshot of issuer metadata and JWKS fetched over HTTPS; the POST reply contained the SHA-256 of the verified bytes. |
-| Hosted issuer, SDK default discovery | Unavailable on both Ruby versions | Direct DNS resolution failed in the runner. The built-in verifier returned `key_unavailable`; this is distinct from the fetched-snapshot run. |
+| Hosted issuer, SDK default discovery | Direct HTTPS PASS on Ruby 3.4.13 in ARM64 Docker; not verified on Ruby 4.0.10 | A fresh stock verifier retrieved the live Sidecat issuer metadata and JWKS and accepted the signed GET without an injected transport. The earlier x86_64 cloud run returned `key_unavailable` on both versions. |
 | Local negative controls | Exact issuer-allowlist rejection; exact POST replay rejection (401, no verified body) | No malformed or repeated requests were sent to a third-party API. The local replay store is a single-process test double. |
 | Ruby agent to hosted Sidecat Rust and Go APIs | Both signed GETs: 200, exact issued subject | Fresh requests from `AAuth::Signer` reached the public agent-identity `/whoami` endpoints over HTTPS. Rust and Go are separate resources, not separate issuers. |
 | Ruby ↔ local Python and Go, synthetic issuers | 12 accepted cases per Ruby | Each of the two external implementations accepted 2 GET and 2 POST from Ruby, and Ruby accepted 1 GET and 1 POST from each. The harness additionally checks exact body bytes in both incoming POST cases. The local matrix exchanges request snapshots, not network traffic. |
 
-**Not verified:** outbound POST to a hosted Resource (the public identity
-endpoints only document GET); an externally hosted agent calling a deployed Ruby
-API; production-issued credentials; and the Ruby SDK's **default direct HTTPS
-discovery** on this host. Direct resolver calls for the issuer did not resolve
-here, and the default Ruby verifier returned `key_unavailable`. The hosted
-calls from the harness and the issuer metadata/JWKS download succeeded over the
-environment's HTTPS proxy. The injected snapshot explicitly avoids conflating
-those results with the SDK's direct TLS and DNS path. Its URL allowlist and
-metadata checks are lab controls, **not** guidance to substitute static keys or
-use an environment proxy in production. No certificate verification was disabled.
+**Direct discovery follow-up:** On ARM64 Docker, Ruby 3.4.13 with
+OpenSSL 3.0.22, with proxy variables unset, accepted one signed GET with a live
+Sidecat-issued Agent Token using the SDK's unmodified default transport.
+The same-origin discovery and JWKS endpoints also independently returned HTTP
+200 in that environment. This pass is separate from the loopback HTTPS route in
+the harness, which still uses the captured snapshot. See the
+[sanitized result](2026-12-12.txt#L65).
+
+**Not verified:** default direct discovery on Ruby 4.0.10, outbound POST to
+a hosted Resource (the identity endpoints only document GET), an externally
+hosted agent calling a deployed Ruby API, and production-issued credentials.
+The earlier cloud environment could not resolve the issuer directly; its
+default verifier returned `key_unavailable`. Its hosted calls and snapshot
+download used the environment's HTTPS proxy. The snapshot was only a lab
+control, not a recommendation to substitute static keys or change the SDK's
+default transport. No certificate verification was disabled.
 
 ## Compared implementations and specifications
 
