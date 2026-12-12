@@ -20,9 +20,9 @@ See the [compatibility decision](docs/V0_3_1_COMPATIBILITY.md).
 ## Next action (v0.4.0)
 
 The [adoption design](https://github.com/cuichangquan/aauth-ruby/pull/18)
-starts with the [Rails GET example](examples/rails/README.md). Verify both
-Ruby versions in CI before adding POST with a shared replay store.
-A2A depends on POST. Live issuer validation and the GET error migration
+has a [Rails GET example](https://github.com/cuichangquan/aauth-ruby/pull/21) and
+a [shared-store POST example](examples/rails/README.md#optional-post-with-postgresql).
+Verify POST in CI before A2A. Live issuer validation and the GET error migration
 each require a separate decision.
 
 ## Completed P0 gate

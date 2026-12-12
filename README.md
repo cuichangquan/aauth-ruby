@@ -40,7 +40,8 @@ See the [release notes](https://github.com/cuichangquan/aauth-ruby/releases/tag/
 [Run the Rails quote example](https://github.com/cuichangquan/aauth-ruby/tree/main/examples/rails)
 with Docker Compose. A signed GET reaches a Rails controller through local
 HTTPS. The controller checks the verified identity before returning a price.
-The Gem keeps its existing dependencies.
+A separate POST example uses PostgreSQL to admit one signed quote across
+two workers. The Gem keeps its existing dependencies.
 
 ## Sign requests
 

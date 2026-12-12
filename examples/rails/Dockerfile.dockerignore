@@ -5,3 +5,5 @@
 !rails/
 !rails/*.rb
 !rails/check_fields.cjs
+!post_replay_store/
+!post_replay_store/postgres_store.rb
