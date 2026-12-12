@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "aauth"
+require_relative "ruby_sdk"
 require "base64"
 require "json"
 require "openssl"

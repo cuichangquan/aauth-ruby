@@ -128,6 +128,8 @@ module SignedRequestsDemo
     unless $LOADED_FEATURES.any? { |path| path.end_with?("/aauth.rb") && File.realpath(path) == entry }
       raise "expected the installed aauth Gem"
     end
+    expected_version = ENV.fetch("AAUTH_EXPECTED_VERSION", installed.version.to_s)
+    raise "expected installed aauth #{expected_version}" unless installed.version.to_s == expected_version
     puts "aauth #{installed.version} on Ruby #{RUBY_VERSION}"
     provider, buyer, viewer = Array.new(3) { OpenSSL::PKey.generate_key("ED25519") }
     verifier = build_verifier(provider)

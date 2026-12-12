@@ -76,6 +76,7 @@ def verify_requests(data):
             # Do not surface raw upstream exceptions, credentials, or keys.
             raise RuntimeError(f"Ruby {method} not accepted by Python ({result.get('error_code')})")
         count[method] += 1
+        print(f"PASS Ruby -> Python: {method} {request['target']}")
     if count != {"GET": 2, "POST": 2}:
         raise RuntimeError("incomplete Ruby request matrix")
     print("PASS Ruby -> upstream Python: 2 GET, 2 POST (issuer token, HTTP signature and body)")

@@ -80,6 +80,16 @@ class SignerTest < Minitest::Test
     assert_equal :replay_detected, receiver.verify_post_request(**input(first)).error
   end
 
+  def test_post_without_query_preserves_digest_and_verified_bytes
+    receiver = verifier(post: AAuth::PostProfile.new(replay_store: Store.new, replay_namespace: "no-query-test"))
+    request = signer.sign_request(method: "POST", target: "/orders", body: BODY)
+    refute_includes request.headers.fetch("signature-input"), '"@query"'
+    outcome = receiver.verify_post_request(**input(request))
+    assert outcome.success?, outcome.error.to_s
+    assert_equal AGENT_ID, outcome.agent_id
+    assert_equal BODY.b, outcome.verified_body
+  end
+
   def test_rejects_outside_profile
     assert_error(:invalid_authority) { signer(authority: "https://shop.example") }
     public_key = OpenSSL::PKey.read(@agent.public_to_der)

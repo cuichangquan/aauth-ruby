@@ -164,6 +164,7 @@ func verify() error {
 			}
 		}
 		count[wire.Method]++
+		fmt.Printf("PASS Ruby -> Go: %s %s\n", wire.Method, wire.Target)
 	}
 	if count["GET"] != 2 || count["POST"] != 2 {
 		return errors.New("incomplete Ruby request matrix")
