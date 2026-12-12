@@ -1,6 +1,6 @@
 # Development Roadmap
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 ## Goal
 
@@ -15,6 +15,14 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 signing to the existing receiver API. The public archive matched the approved
 SHA-256 and passed clean-install verification on Ruby 3.4.13 and 4.0.10.
 See the [signing guide](docs/SIGNING.md) and [verification record](docs/V0_3_0_RELEASE_EVIDENCE.md).
+
+## Next action (patch release)
+
+**Decide whether to publish the v0.3.1 candidate.** The patch corrects guidance
+distributed in the Gem and adds release checks. It preserves observable GET and
+POST responses; see the [compatibility decision](docs/V0_3_1_COMPATIBILITY.md)
+and [release checklist](docs/RELEASING.md). No registry publication or release tag
+before maintainer approval. Review the separate [v0.4.0 design draft](https://github.com/cuichangquan/aauth-ruby/pull/18) before implementing it.
 
 ## Next action (P2)
 
@@ -46,6 +54,7 @@ algorithms or widening the supported profile.
 | v0.1.1 | P0 | Supported-profile validation and distribution hardening | Released and verified |
 | v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Released and verified |
 | v0.3.0 | P1 | Agent-side GET and JSON POST request signing | Released and verified |
+| v0.3.1 | Patch | Packaged guidance, response contracts and installed-Gem interoperability checks | Unpublished candidate |
 | v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | Planned |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |
 | v0.6.0 | P3 | Person Identity Access | Planned |

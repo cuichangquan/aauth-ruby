@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 (unreleased)
+
+- Fix the packaged POST guide and example comments so they match released APIs.
+- Preserve existing verifier error values and HTTP response fields while
+  testing issuer rejection and signing a JSON POST with no query.
+- Automate bidirectional interoperability against a freshly installed Gem
+  on Ruby 3.4 and 4.0; no new runtime dependency or API behavior change.
+
 ## 0.3.0 (2026-12-12)
 
 - Add AAuth::Signer for Ed25519 GET and JSON POST with an externally issued

@@ -6,6 +6,10 @@ An independent Ruby SDK for receiving signed agent requests under
 [Agent Auth (AAuth)](https://openid.net/wg/aauth/). It verifies the agent's identity.
 **Your application decides what that identity may do.**
 
+**Release status:** RubyGems currently provides v0.3.0. The v0.3.1 source
+revision is an unpublished release candidate. The published Docker mode and
+Gemfile example below deliberately remain pinned to v0.3.0 until verified publication.
+
 ## Try it with Docker
 
 From the repository root, with Docker and Compose available, try the

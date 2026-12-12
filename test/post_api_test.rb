@@ -95,11 +95,30 @@ class PostApiTest < Minitest::Test
   end
 
   def test_untrusted_issuer_has_local_diagnostic_and_registered_wire_error
-    configured = AAuth::Verifier.new(trusted_issuers: ["https://other.example"], post: profile,
+    store = TestStore.new
+    configured = AAuth::Verifier.new(trusted_issuers: ["https://other.example"], post: profile(store),
                                      clock: -> { @now }, transport: ->(_url) { flunk("unexpected issuer IO") })
     outcome = configured.verify_post_request(**signed)
     reject_post :invalid_issuer, outcome
     assert_equal({"Signature-Error" => "error=invalid_jwt"}, outcome.response_headers)
+    assert_empty store.claims
+  end
+
+  def test_discovery_issuer_errors_keep_distinct_local_and_wire_codes
+    {
+      issuer_missing: {"jwks_uri" => "#{ISSUER}/keys"},
+      issuer_mismatch: {"issuer" => "https://other.example", "jwks_uri" => "#{ISSUER}/keys"}
+    }.each do |code, metadata|
+      store = TestStore.new
+      urls = []
+      configured = AAuth::Verifier.new(trusted_issuers: [ISSUER], post: profile(store),
+                                       clock: -> { @now }, transport: ->(url) { urls << url; JSON.generate(metadata) })
+      outcome = configured.verify_post_request(**signed)
+      reject_post code, outcome
+      assert_equal({"Signature-Error" => "error=#{code}"}, outcome.response_headers)
+      assert_equal ["#{ISSUER}/.well-known/aauth-agent.json"], urls
+      assert_empty store.claims
+    end
   end
 
   def test_unsigned_valid_admission_returns_challenge_but_never_reserves

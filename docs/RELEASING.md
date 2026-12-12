@@ -1,32 +1,49 @@
 # Releasing
 
-This checklist does not publish anything automatically. The SDK targets
-Agent Identity Access in the pinned draft-00 profile; see the README for
-supported inputs and exclusions.
+This checklist does not publish anything automatically. The SDK targets the
+pinned draft-00 Agent Identity Access profile; see the README for exclusions.
 
-1. Verify the reviewed revision and passing CI for Ruby 3.4, Ruby 4.0 and
-   the Docker demo. Use a clean checkout of the exact release commit.
-2. Build the package with Ruby 3.4.13 and its bundled RubyGems. Use
+## Before publication
+
+1. Review the exact main revision. Require ordinary CI on Ruby 3.4 and 4.0,
+   the TLS/TCP-relay Docker demo, and the independent [sender-wire workflow](../.github/workflows/interop.yml).
+   The latter exercises 12 bidirectional cases on each Ruby with an installed
+   Gem, synthetic keys and pinned Python/Go SDK dependencies. It is not a live
+   issuer check or the four packaged POST fixtures.
+2. On a clean checkout of that exact commit, build once using Ruby 3.4.13 and
+   its bundled RubyGems:
    `SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" gem build --strict aauth.gemspec`.
-   Record the toolchain, SHA-256 and the commit. Check the archived version,
-   executable code, license, changelog, README commands and the demo.
-3. Install those exact bytes in a fresh Gem home outside the repository.
-   Run the packaged `examples/price_lookup/demo.rb` and verify all five
-   expected cases. Never validate a path dependency in place of the archive.
-4. Recheck the RubyGems name and version. Each publication is a separate
-   maintainer decision. Once approved, publish only the already verified
-   artifact, using the maintainer's normal RubyGems MFA workflow.
-5. Download the newly published archive and compare its SHA-256 with the
-   approved artifact. Install that exact downloaded file into fresh Gem homes,
-   outside the checkout, on both Ruby 3.4 and Ruby 4.0. Run the packaged demo
-   with runtime networking disabled. The stock public Compose target still
-   pins the previous release at this point and cannot validate the new one.
-6. Create the version tag on the exact release commit and publish a GitHub
-   Release with the scope, limitations, verified results and public hash.
-   Confirm the registry documentation link and record any pending checks.
-7. Update the public Compose pin and README to the now-published version in a
-   follow-up documentation change. Spot-check the documented command:
-   `AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo`.
+   Record the commit, toolchain and SHA-256. Before publication use
+   `ruby script/check_candidate.rb FILE CANDIDATE_VERSION PUBLISHED_VERSION`
+   to check archive version/source, both archived READMEs, the matching
+   unreleased changelog entry and the old public pin. Keep the repository's
+   RubyGems-mode Docker stages on the available version until bytes are verified.
+3. Use that **same archive** on Ruby 3.4 and 4.0 in fresh Gem homes outside the
+   checkout. Stage approved dependencies before disabling runtime networking.
+   Run the installed five GET and four POST fixtures with
+   `AAUTH_EXPECTED_VERSION` set to the candidate version; the demos verify the
+   version and loaded library path. Run the isolated signed HTTPS demo from the
+   reviewed commit with the same expected version and installed Gem, not a source path. Verify signed
+   GET/POST 200, unsigned 401 and app policy 403.
 
-The example makes no payments or network requests at runtime. Successful
-fixtures and CI do not claim general AAuth conformance or live issuer integration.
+## After explicit maintainer approval
+
+4. Check RubyGems name, version and SHA-256 again; publish only the approved
+   file using the maintainer's normal RubyGems MFA workflow. No automatic
+   publication and no tagging before approval.
+5. Download the **public archive**, compare its SHA-256 to the approved bytes
+   and stop if it differs. Clean-install that exact file in both Ruby versions
+   and repeat the receiver fixtures and controlled HTTPS check. Do not use the
+   old stock registry-mode Compose pin as a substitute for verifying the file.
+6. Tag the exact source commit and publish the GitHub Release with scope,
+   limitations, verification results and the public hash. Confirm the
+   registry documentation link and record outstanding checks.
+7. In a follow-up documentation PR, update both public Docker pins and
+   documentation status, version links, and changelog date. Verify
+   `AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo`
+   and
+   `AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/signed_requests/compose.yml run --build --rm demo`.
+   Never move the published tag to a later documentation commit.
+
+Examples do not make payments. Fixture, CI and controlled TLS results are
+not evidence of general AAuth conformance or interoperability with a live issuer.

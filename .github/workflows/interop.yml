@@ -1,0 +1,87 @@
+name: Bidirectional interop
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wire:
+    name: Python and Go with Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.4.13", "4.0.10"]
+    env:
+      PYTHON_VERSION: "3.12.16"
+      GO_VERSION: "1.26.4"
+      PYTHON_SDK_REV: d2950a29d866691e4143ad106250e54f14b5cc80
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.13.14"
+          enable-cache: false
+      - name: Run the pinned Python and Go matrix against source and one installed Gem
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          root="$PWD"
+          git clone --quiet https://github.com/christian-posta/aauth-python-library.git "$work/python"
+          git -C "$work/python" checkout --quiet --detach "$PYTHON_SDK_REV"
+          test "$(git -C "$work/python" rev-parse HEAD)" = "$PYTHON_SDK_REV"
+          (
+            cd "$work/python"
+            uv sync --frozen --python "$PYTHON_VERSION" --no-dev --no-install-project --no-install-package aauth-signing
+          )
+          (
+            cd research/sender_wire/go-sdk
+            GOTOOLCHAIN=local go build -mod=readonly -o "$work/go-interop" .
+          )
+          export PYTHONPATH="$work/python:$work/python/aauth-signing"
+          export PYTHON="$work/python/.venv/bin/python"
+          export GO_INTEROP="$work/go-interop"
+          "$PYTHON" --version
+          uv --version
+          echo "Python SDKs: aauth 0.6.0, aauth-signing 0.3.0, pin $PYTHON_SDK_REV"
+          go version
+          go version -m "$GO_INTEROP"
+          ruby -v
+          ruby -ropenssl -e 'puts OpenSSL::OPENSSL_LIBRARY_VERSION'
+
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export AAUTH_EXPECTED_VERSION="$(ruby -Ilib -raauth/version -e 'puts AAuth::VERSION')"
+          artifact="$work/aauth-$AAUTH_EXPECTED_VERSION.gem"
+          gem build --strict aauth.gemspec --output "$artifact"
+          sha256sum "$artifact"
+
+          export GEM_HOME="$work/installed" GEM_PATH="$work/installed"
+          # Use only the runtime dependency versions and checksums from Gemfile.lock.
+          base64_sha=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b
+          fast_sfv_sha=e8c1b94bea1ed728e48909da4f89162d212ec948f614565aba09b09d6db4be15
+          (
+            cd "$work"
+            gem fetch --clear-sources --source https://rubygems.org -v 0.3.0 base64
+            gem fetch --clear-sources --source https://rubygems.org -v 0.2.1 fast-sfv
+            printf '%s  %s\n' "$base64_sha" base64-0.3.0.gem "$fast_sfv_sha" fast-sfv-0.2.1.gem | sha256sum --check
+            gem install --local --no-document base64-0.3.0.gem fast-sfv-0.2.1.gem "$artifact"
+          )
+          AAUTH_INTEROP_MODE=source "$root/research/sender_wire/run.sh"
+          AAUTH_INTEROP_MODE=installed "$root/research/sender_wire/run.sh"

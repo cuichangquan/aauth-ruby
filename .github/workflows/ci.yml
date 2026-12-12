@@ -38,10 +38,19 @@ jobs:
           artifact="$package_dir/aauth-$version.gem"
           gem build --strict aauth.gemspec --output "$artifact"
           sha256sum "$artifact"
+          public_pin="$(sed -n 's/^ENV AAUTH_EXPECTED_VERSION=\([^ ]*\).*/\1/p' examples/price_lookup/Dockerfile)"
+          for dockerfile in examples/{price_lookup,signed_requests}/Dockerfile; do
+            install_pin="$(sed -n 's/^RUN gem install .* aauth --version \([^ ]*\)$/\1/p' "$dockerfile")"
+            test -n "$public_pin" && test "$install_pin" = "$public_pin"
+          done
+          changelog_heading="$(grep -m 1 '^## ' CHANGELOG.md)"
+          if [ "$version" != "$public_pin" ] || [ "$changelog_heading" = "## $version (unreleased)" ]; then
+            ruby script/check_candidate.rb "$artifact" "$version" "$public_pin"
+          fi
           gem install --no-document --install-dir "$package_dir/installed" --clear-sources --source https://rubygems.org "$artifact"
           cd "$package_dir"
-          GEM_HOME="$package_dir/installed" GEM_PATH="$package_dir/installed" ruby "installed/gems/aauth-$version/examples/price_lookup/demo.rb"
-          GEM_HOME="$package_dir/installed" GEM_PATH="$package_dir/installed" ruby "installed/gems/aauth-$version/examples/post_wire/demo.rb"
+          AAUTH_EXPECTED_VERSION="$version" GEM_HOME="$package_dir/installed" GEM_PATH="$package_dir/installed" ruby "installed/gems/aauth-$version/examples/price_lookup/demo.rb"
+          AAUTH_EXPECTED_VERSION="$version" GEM_HOME="$package_dir/installed" GEM_PATH="$package_dir/installed" ruby "installed/gems/aauth-$version/examples/post_wire/demo.rb"
 
   docker:
     name: Docker installed-Gem demo

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "aauth"
+require_relative "ruby_sdk"
 require "base64"
 require "json"
 
@@ -40,6 +40,7 @@ data.fetch("requests").each do |fixture|
   abort "#{method} not verified: #{result.error}" unless result.success? && result.agent_id == data.fetch("agent_id")
   abort "verified body differs" if method == "POST" && result.verified_body != body
   count[method] += 1
+  puts "PASS #{issuer} -> Ruby: #{method} #{fixture.fetch('target')}"
 end
 abort "incomplete request matrix" unless count == {"GET" => 1, "POST" => 1}
 puts "PASS #{issuer} upstream -> Ruby: 1 GET, 1 POST (identity and exact body)"

@@ -1,7 +1,6 @@
-# Opt-in POST verification (v0.2.0 development)
+# Opt-in POST verification (v0.2.0 and later)
 
-The following API is on the development branch only, not in the published
-`aauth` 0.1.1 Gem. It is for **resource-side Agent Identity Access**. Success
+This API has been available in the published `aauth` Gem since v0.2.0. It is for **resource-side Agent Identity Access**. Success
 means the SDK verified the identity, signature, body integrity and replay
 claim. It does not permit a business operation or promise exactly-once effects.
 

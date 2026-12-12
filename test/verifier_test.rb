@@ -129,7 +129,10 @@ class VerifierTest < Minitest::Test
 
   def test_untrusted_issuer_never_invokes_transport
     verifier = AAuth::Verifier.new(trusted_issuers: ["https://other.example"], transport: @transport, clock: -> { @now })
-    check_error verifier.verify_request(**fixture), :invalid_issuer
+    outcome = verifier.verify_request(**fixture)
+    check_error outcome, :invalid_issuer
+    assert_equal({"Signature-Error" => "error=invalid_issuer"}, outcome.response_headers)
+    refute_respond_to outcome, :verified_body
     assert_empty @calls
   end
 
@@ -239,9 +242,15 @@ class VerifierTest < Minitest::Test
     @transport = ->(url) { JSON.generate(url == DISCOVERY_URI ? {"issuer" => ISSUER, "jwks_uri" => KEY_URI} : {"keys" => []}) }
     check_error verifier.verify_request(**fixture), :unknown_key
     @transport = ->(_url) { "{}" }
-    check_error verifier.verify_request(**fixture), :issuer_missing
+    missing = verifier.verify_request(**fixture)
+    check_error missing, :issuer_missing
+    assert_equal({"Signature-Error" => "error=issuer_missing"}, missing.response_headers)
+    refute_respond_to missing, :verified_body
     @transport = ->(_url) { JSON.generate("issuer" => "https://other.example") }
-    check_error verifier.verify_request(**fixture), :issuer_mismatch
+    mismatch = verifier.verify_request(**fixture)
+    check_error mismatch, :issuer_mismatch
+    assert_equal({"Signature-Error" => "error=issuer_mismatch"}, mismatch.response_headers)
+    refute_respond_to mismatch, :verified_body
   end
 
   private
