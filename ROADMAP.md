@@ -21,11 +21,12 @@ matched the approved SHA-256 and exercised the same Gem on Ruby 3.4.13 and 4.0.1
 
 ## Next action
 
-Plan a controlled live issuer check using the [adoption design](https://github.com/cuichangquan/aauth-ruby/pull/18).
-Record issuer metadata availability and test prerequisites separately from
-token issuance and end-to-end acceptance. The local fixtures use synthetic
-issuers. Keep [GET error compatibility](docs/V0_3_1_COMPATIBILITY.md) until a
-separate migration is approved.
+Scope Resource-Managed Access against the current upstream draft before
+changing the SDK. Preserve the [external interop baseline](research/external_040/README.md):
+live Sidecat issuance, stock discovery on Ruby 3.4 and 4.0, and hosted Rust/Go
+GET acceptance. Hosted POST remains unverified. Keep
+[GET error compatibility](docs/V0_3_1_COMPATIBILITY.md) until a separate
+migration is approved. No patch release is needed for these findings.
 
 ## Completed P0 gate
 
@@ -66,7 +67,7 @@ separate migration is approved.
 | P1 (done in v0.2.0) | Replay protection | Decide policy, storage and concurrency semantics; document guarantees and limitations before enabling |
 | P1 (done in v0.3.0) | Agent-side signing | Documented sender API interoperable with independent implementations |
 | P2 (done in v0.4.0) | Rails integration example | Clear, safe adoption guidance without a Rails dependency in the core |
-| P2 | Live cross-language interoperability | Versioned evidence from controlled test environments |
+| P2 | Live cross-language interoperability | Hosted issuance, GET and stock discovery verified on Ruby 3.4 and 4.0; hosted POST still open |
 | P2 (done in v0.4.0) | A2A Rails integration example | Practical signed request flow without coupling the core to A2A |
 | P3 | Remaining access modes | Incremental, specification-aligned support |
 
