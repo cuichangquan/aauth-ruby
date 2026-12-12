@@ -18,14 +18,17 @@ bounded raw-header policy so that Node does not silently truncate before
 validation. This is a controlled boundary, not generic Rack/proxy evidence.
 Reviewed design in [#14](https://github.com/cuichangquan/aauth-ruby/pull/14)
 and signer in [#15](https://github.com/cuichangquan/aauth-ruby/pull/15).
+A separate review of the candidate corrected the documented 403 case and
+packaged the referenced demo guide. No unresolved review blocker was found.
 
 ## Compatibility and runtime checks
 
 - [Bilateral harness](../research/sender_wire/): Ruby-signed requests go to
   Python and Go upstream SDK verifiers, two GET and two POST cases each.
   Python and Go SDKs each sign one GET and one POST for the Ruby receiver.
-  Python and Go dependency versions are recorded with the harness. Synthetic
-  issuer metadata and keys are injected; no live issuer is inferred.
+  Python 3.12.16 / aauth 0.6.0 and Go 1.26.4 / aauth-go 0.3.0 passed
+  all 12 cases using Ruby 3.4.13. Synthetic issuer metadata and keys are
+  injected; no live issuer is inferred.
 - [HTTPS demo](../examples/signed_requests/): actual loopback HTTP/1.1 over
   verified TLS through a byte-transparent TCP relay; accepts valid GET/POST,
   challenges unsigned GET, and denies a correctly signed request at the app
