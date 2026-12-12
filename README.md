@@ -43,6 +43,11 @@ HTTPS. The controller checks the verified identity before returning a price.
 A separate POST example uses PostgreSQL to admit one signed quote across
 two workers. [Continue a signed A2A Task](https://github.com/cuichangquan/aauth-ruby/tree/main/examples/rails#signed-a2a-task)
 to see how verified identities map to Task owners. The Gem keeps its existing dependencies.
+Run all three checks from the repository root with Docker Compose.
+
+```sh
+sh examples/rails/run.sh
+```
 
 ## Sign requests
 
