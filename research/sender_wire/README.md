@@ -27,7 +27,7 @@ fixed POST fixtures, unit tests, and HTTPS integration demo.
 ### Prepare the independent implementations
 
 Network access is needed for dependency setup. CI uses Ruby 3.4.13 and 4.0.10,
-Python 3.12.16, uv 0.13.13 and Go 1.26.4. Ruby and its declared runtime
+Python 3.12.16, uv 0.13.14 and Go 1.26.4. Ruby and its declared runtime
 dependencies must be available. Run these commands from the checkout root:
 
 ```sh
