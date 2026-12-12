@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-12)
 
 - Add AAuth::Signer for Ed25519 GET and JSON POST with an externally issued
   Agent Token, bounded inputs and immutable exact-wire snapshots.
