@@ -53,3 +53,7 @@ jobs:
           persist-credentials: false
       - name: Run installed GET and POST fixture cases
         run: docker compose -f examples/price_lookup/compose.yml run --build --rm demo
+      - name: Run real local HTTPS signer-to-verifier demo on Ruby 3.4 and 4.0
+        run: |
+          RUBY_VERSION=3.4.13 docker compose -f examples/signed_requests/compose.yml run --build --rm demo
+          RUBY_VERSION=4.0.10 docker compose -f examples/signed_requests/compose.yml run --build --rm demo

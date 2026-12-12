@@ -1,0 +1,11 @@
+services:
+  demo:
+    build:
+      context: ../..
+      dockerfile: examples/signed_requests/Dockerfile
+      args:
+        RUBY_VERSION: ${RUBY_VERSION:-3.4.13}
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
