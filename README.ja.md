@@ -116,3 +116,10 @@ GETとPython・Goの署名付きPOSTを検証できます。Gemの公開や実�
 - アプリやプロキシのログに生のトークンや署名ヘッダーを残さないでください。
   Docker例の発行者は模擬です。[Phase 1のPython検証](https://github.com/cuichangquan/aauth-ruby/tree/main/research/phase1)は旧草案と
   draft 00の共通範囲に限られます。
+
+## 外部実装との相互運用性
+
+[v0.4.0の検証記録](https://github.com/cuichangquan/aauth-ruby/blob/main/research/external_040/README.md)に、Sidecatの
+公開環境でのToken発行とRust・Go APIへの署名付きGET、ローカルの
+Ruby・Python・GoでのGET／POSTの結果を分けて記載しています。
+再現手順と未検証の範囲も確認できます。

@@ -1,0 +1,63 @@
+2026-12-12 UTC | public aauth 0.4.0 | Linux x86_64
+Public archive SHA-256: a2ab9672e6cbaa7bee10e44324d77590d7320768870e7a4fa479d6f9c8993436
+
+Local snapshot matrix, Ruby 3.4.13
+PASS Ruby -> Python: GET /prices/tea
+PASS Ruby -> Python: GET /prices/tea%2Fleaf?tag=first&tag=%E8%8C%B6
+PASS Ruby -> Python: POST /prices/tea
+PASS Ruby -> Python: POST /prices/tea%2Fleaf?tag=first&tag=%E8%8C%B6
+PASS Ruby -> upstream Python: 2 GET, 2 POST (issuer token, HTTP signature and body)
+PASS Ruby -> Go: GET /prices/tea
+PASS Ruby -> Go: GET /prices/tea%2Fleaf?tag=first&tag=%E8%8C%B6
+PASS Ruby -> Go: POST /prices/tea
+PASS Ruby -> Go: POST /prices/tea%2Fleaf?tag=first&tag=%E8%8C%B6
+PASS Ruby -> upstream Go: 2 GET, 2 POST (issuer token, HTTP signature and exact body)
+PASS https://python-sender.example -> Ruby: GET /prices/tea?tag=first&tag=%E8%8C%B6
+PASS https://python-sender.example -> Ruby: POST /prices/tea?tag=first&tag=%E8%8C%B6
+PASS https://python-sender.example upstream -> Ruby: 1 GET, 1 POST (identity and exact body)
+PASS https://go-sender.example -> Ruby: GET /prices/tea?tag=first&tag=%E8%8C%B6
+PASS https://go-sender.example -> Ruby: POST /prices/tea?tag=first&tag=%E8%8C%B6
+PASS https://go-sender.example upstream -> Ruby: 1 GET, 1 POST (identity and exact body)
+
+Local snapshot matrix, Ruby 4.0.10
+PASS Ruby -> Python: GET /prices/tea
+PASS Ruby -> Python: GET /prices/tea%2Fleaf?tag=first&tag=%E8%8C%B6
+PASS Ruby -> Python: POST /prices/tea
+PASS Ruby -> Python: POST /prices/tea%2Fleaf?tag=first&tag=%E8%8C%B6
+PASS Ruby -> upstream Python: 2 GET, 2 POST (issuer token, HTTP signature and body)
+PASS Ruby -> Go: GET /prices/tea
+PASS Ruby -> Go: GET /prices/tea%2Fleaf?tag=first&tag=%E8%8C%B6
+PASS Ruby -> Go: POST /prices/tea
+PASS Ruby -> Go: POST /prices/tea%2Fleaf?tag=first&tag=%E8%8C%B6
+PASS Ruby -> upstream Go: 2 GET, 2 POST (issuer token, HTTP signature and exact body)
+PASS https://python-sender.example -> Ruby: GET /prices/tea?tag=first&tag=%E8%8C%B6
+PASS https://python-sender.example -> Ruby: POST /prices/tea?tag=first&tag=%E8%8C%B6
+PASS https://python-sender.example upstream -> Ruby: 1 GET, 1 POST (identity and exact body)
+PASS https://go-sender.example -> Ruby: GET /prices/tea?tag=first&tag=%E8%8C%B6
+PASS https://go-sender.example -> Ruby: POST /prices/tea?tag=first&tag=%E8%8C%B6
+PASS https://go-sender.example upstream -> Ruby: 1 GET, 1 POST (identity and exact body)
+
+Live issuer/hosted GET and loopback HTTPS (no credentials or identities printed)
+discovery: HTTP 200
+enroll: HTTP 201
+refresh: HTTP 200
+PASS 3.4.13 runtime OpenSSL 3.5.10 1 Dec 2026
+LIMIT 3.4.13 direct issuer discovery unavailable; separately check the fetched JWKS
+PASS 3.4.13 local issuer allowlist rejects
+PASS 3.4.13 Python by Sidecat -> Ruby local HTTPS GET (fetched JWKS)
+PASS 3.4.13 Python by Sidecat -> Ruby local HTTPS POST (fetched JWKS)
+PASS 3.4.13 local atomic replay gate rejects exact duplicate without a verified body
+api.aauth.sidecat.dev signed GET: HTTP 200
+PASS Ruby -> api.aauth.sidecat.dev: exact issued subject
+go-api.aauth.sidecat.dev signed GET: HTTP 200
+PASS Ruby -> go-api.aauth.sidecat.dev: exact issued subject
+PASS 4.0.10 runtime OpenSSL 3.5.10 1 Dec 2026
+LIMIT 4.0.10 direct issuer discovery unavailable; separately check the fetched JWKS
+PASS 4.0.10 local issuer allowlist rejects
+PASS 4.0.10 Python by Sidecat -> Ruby local HTTPS GET (fetched JWKS)
+PASS 4.0.10 Python by Sidecat -> Ruby local HTTPS POST (fetched JWKS)
+PASS 4.0.10 local atomic replay gate rejects exact duplicate without a verified body
+api.aauth.sidecat.dev signed GET: HTTP 200
+PASS Ruby -> api.aauth.sidecat.dev: exact issued subject
+go-api.aauth.sidecat.dev signed GET: HTTP 200
+PASS Ruby -> go-api.aauth.sidecat.dev: exact issued subject

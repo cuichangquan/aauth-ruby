@@ -138,3 +138,10 @@ Python/Go POST fixtures. That mode does not publish or use a live issuer.
 [Phase 1 research](https://github.com/cuichangquan/aauth-ruby/tree/main/research/phase1) describes the independently generated Python
 fixtures. The generators target an earlier draft; those fixtures cover the
 overlap, not complete compatibility with the current draft.
+
+## External interoperability
+
+The [v0.4.0 verification record](https://github.com/cuichangquan/aauth-ruby/blob/main/research/external_040/README.md) documents live Sidecat token
+issuance, signed GETs to hosted Rust and Go resources, and separate GET/POST
+checks against local Ruby, Python, and Go. It includes reproduction steps and
+limits; it is not a full conformance or production-readiness claim.
