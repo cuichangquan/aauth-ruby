@@ -9,7 +9,7 @@ An independent Ruby SDK for receiving signed agent requests under
 ## Try it with Docker
 
 From the repository root, with Docker and Compose available, try the
-[published RubyGems package](https://rubygems.org/gems/aauth/versions/0.2.0):
+[published RubyGems package](https://rubygems.org/gems/aauth/versions/0.3.0):
 
 ```sh
 AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
@@ -30,11 +30,11 @@ listen on a port, and has no runtime network access. **No order or payment is ma
 
 The command exits nonzero on an unexpected result. Contributors can omit
 `AAUTH_INSTALL_SOURCE=rubygems` to build and test the candidate from the current checkout instead.
-See the [release notes](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.2.0) for package verification.
+See the [release notes](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.3.0) for package verification.
 
-## Sign requests with the v0.3.0 candidate
+## Sign requests
 
-The published v0.2.0 Gem is receiver-only. The v0.3.0 source adds
+The published v0.3.0 Gem includes
 `AAuth::Signer` for Ed25519 GET and JSON POST using an external Agent Token.
 It returns the exact bytes and headers for your HTTP client; it does not
 issue tokens, send requests, or grant application permissions.
@@ -43,7 +43,7 @@ See the [signing guide](docs/SIGNING.md) and [local HTTPS Docker demo](examples/
 ## Add verification to a Ruby API
 
 Requires MRI Ruby 3.4 or 4.0, RubyGems 3.5.3 or later, and an OpenSSL build with Ed25519 support. To use the published version, add
-`gem "aauth", "= 0.2.0"` to your Gemfile and run `bundle install`.
+`gem "aauth", "= 0.3.0"` to your Gemfile and run `bundle install`.
 Reuse a long-lived verifier for each trust configuration. Cache state and the
 refresh limit are not shared across processes or verifier instances.
 
@@ -99,14 +99,14 @@ trusted-ingress requirements. Omit `AAUTH_INSTALL_SOURCE=rubygems` from the
 Docker command to test the locally built candidate with GET and the independent
 Python/Go POST fixtures. That mode does not publish or use a live issuer.
 
-## Published v0.2.0 profile and limits
+## Published v0.3.0 profile and limits
 
 - API-side **Agent Identity Access** from [AAuth Protocol 1.0 draft 00](https://openid.net/specs/aauth-protocol-1_0-00.html) and [OpenID Signature Keys 1.0 draft 00](https://openid.net/specs/openid-signature-keys-1_0-00.html): bodyless GET and opt-in JSON POST, Ed25519 only, and an explicit list of trusted HTTPS issuers. This draft profile is not a claim of full AAuth conformance.
 - For GET, supported HTTP signature components are `@method`, `@authority`, `@path`, `@query`, and `signature-key`, without component parameters. Query coverage is required when the request target includes a query.
 - If present, an HTTP signature `keyid` must match the verified confirmation JWK’s `kid`. The HTTP signature `alg` hint does not choose the algorithm.
 - The default discovery transport validates HTTPS endpoints, pins the checked public IP while verifying the TLS hostname, and follows no redirects. A custom `transport:` replaces that guard; only provide trusted code with equivalent safeguards for real requests. JWKS retrieval is limited to at most once per issuer per minute per verifier. Cache directives that prevent reuse or expire sooner can make a subsequent call temporarily unavailable.
 - The HTTP signature freshness window and the Agent Token's expiry are separate checks. GET requests are not deduplicated inside the freshness window. POST uses the configured atomic replay store. The optional `revoked:` callable can reject locally known revoked tokens by issuer and token ID, but there is no built-in revocation feed. Key changes are observed through bounded issuer-key caching.
-- In published v0.2.0: no person identity, delegation, sending SDK, ES256, or integration with A2A or AP2. A verified price inquiry is not permission to place an order or make a payment.
+- No person identity, delegation, ES256, or integration with A2A or AP2. A verified price inquiry is not permission to place an order or make a payment.
 - Do not record raw signature headers or tokens in application or proxy logs. The demo uses injected discovery rather than claiming live issuer interoperability.
 
 [Phase 1 research](https://github.com/cuichangquan/aauth-ruby/tree/main/research/phase1) describes the independently generated Python

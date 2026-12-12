@@ -71,13 +71,13 @@ a host-provided shared atomic store. See [POST integration](POST_INTEGRATION.md)
 
 ## Local HTTPS demo
 
-From the v0.3.0 source checkout, with Docker and Compose:
+From a current repository checkout, with Docker and Compose:
 
 ```sh
-docker compose -f examples/signed_requests/compose.yml run --build --rm demo
+AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/signed_requests/compose.yml run --build --rm demo
 ```
 
-The isolated demo builds and installs the candidate Gem, then uses local test
+The isolated demo installs the published Gem, then uses local test
 credentials and a loopback TLS endpoint through a byte-transparent TCP relay.
 It checks GET and POST success, unsigned challenge, and a signed GET denied
 by application policy. Nothing is published, and no real issuer or service is

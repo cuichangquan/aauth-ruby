@@ -10,17 +10,22 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Current baseline
 
-[v0.2.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.2.0) is published on [RubyGems](https://rubygems.org/gems/aauth/versions/0.2.0). It keeps the bodyless GET API and adds opt-in verification of signed JSON POST with Ed25519 and host-supplied atomic replay protection. The downloaded Gem matched the approved SHA-256 and passed five GET cases and four Python/Go POST fixtures on Ruby 3.4.13 and 4.0.10. See the [POST guide](docs/POST_INTEGRATION.md) and [quality evidence](docs/V0_2_0_RELEASE_EVIDENCE.md).
+[v0.3.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.3.0) is published on
+[RubyGems](https://rubygems.org/gems/aauth/versions/0.3.0). It adds Ed25519 request
+signing to the existing receiver API. The public archive matched the approved
+SHA-256 and passed clean-install verification on Ruby 3.4.13 and 4.0.10.
+See the [signing guide](docs/SIGNING.md) and [verification record](docs/V0_3_0_RELEASE_EVIDENCE.md).
 
-## Next action (P1)
+## Next action (P2)
 
-**Approve and publish the verified v0.3.0 candidate.** See the [sender design](docs/V0_3_0_SIGNING_DESIGN.md),
-[usage guide](docs/SIGNING.md), and [verification record](docs/V0_3_0_RELEASE_EVIDENCE.md).
-After explicit maintainer approval and registry publication, compare the
-published archive against the approved SHA-256 before updating the tag,
-release notes, and published Docker pin. After release, prioritize a bounded
-Rails adoption and live interoperability design before adding access modes.
-Recheck [upstream PR #23](https://github.com/openid/aauth-protocol/pull/23) before expanding beyond Ed25519.
+**Design the v0.4.0 Rails adoption example and live interoperability checks.**
+Start with a minimal API example that keeps the SDK Rails-independent. Prove
+that trusted ingress preserves raw targets, singleton headers and exact body
+bytes, and that a shared atomic store enforces POST replay policy. Treat live
+issuer interoperability and the A2A integration example as separate acceptance
+checks; do not infer them from synthetic fixtures. Recheck
+[upstream PR #23](https://github.com/openid/aauth-protocol/pull/23) before adding
+algorithms or widening the supported profile.
 
 ## Completed P0 gate
 
@@ -40,7 +45,7 @@ Recheck [upstream PR #23](https://github.com/openid/aauth-protocol/pull/23) befo
 | v0.1.0 | — | Initial Agent Identity Access verification | Released |
 | v0.1.1 | P0 | Supported-profile validation and distribution hardening | Released and verified |
 | v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Released and verified |
-| v0.3.0 | P1 | Agent-side GET and JSON POST request signing | Candidate; formal publication requires approval |
+| v0.3.0 | P1 | Agent-side GET and JSON POST request signing | Released and verified |
 | v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | Planned |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |
 | v0.6.0 | P3 | Person Identity Access | Planned |
@@ -58,7 +63,7 @@ Recheck [upstream PR #23](https://github.com/openid/aauth-protocol/pull/23) befo
 | P1 (done in v0.2.0) | POST and body verification | Supported requests verify integrity of the actual received body |
 | Later | Signature algorithm expansion | Revisit upstream requirements before choosing ES256 or alternatives |
 | P1 (done in v0.2.0) | Replay protection | Decide policy, storage and concurrency semantics; document guarantees and limitations before enabling |
-| P1 (candidate) | Agent-side signing | Documented sender API interoperable with independent implementations |
+| P1 (done in v0.3.0) | Agent-side signing | Documented sender API interoperable with independent implementations |
 | P2 | Rails integration example | Clear, safe adoption guidance without a Rails dependency in the core |
 | P2 | Live cross-language interoperability | Versioned evidence from controlled test environments |
 | P2 | A2A Rails integration example | Practical signed request flow without coupling the core to A2A |

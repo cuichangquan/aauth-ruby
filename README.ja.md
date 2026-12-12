@@ -9,7 +9,7 @@ RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元�
 ## Dockerで試す
 
 DockerとComposeが使える環境で、このリポジトリのルートから
-[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.2.0)を試せます。
+[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.3.0)を試せます。
 
 ```sh
 AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
@@ -30,11 +30,11 @@ HTTPステータスを返すアプリ処理を同じプロセス内で検証し�
 
 結果が異なれば終了コードは0以外になります。開発中の候補版を試すには
 `AAUTH_INSTALL_SOURCE=rubygems` を外します。検証結果は
-[リリースノート](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.2.0)で確認できます。
+[リリースノート](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.3.0)で確認できます。
 
-## v0.3.0候補で署名を生成する
+## 署名を生成する
 
-公開済みのv0.2.0は受信側のみです。v0.3.0候補の `AAuth::Signer` は、
+公開済みv0.3.0の `AAuth::Signer` は、
 外部発行済みAgent TokenとEd25519鍵を使ってGET・JSON POSTに署名します。
 送信する原文とヘッダーを返し、トークン発行、HTTP通信、アプリの認可は行いません。
 [署名ガイド](docs/SIGNING.md)と[ローカルHTTPSのDockerデモ](examples/signed_requests/README.md)を参照してください。
@@ -42,7 +42,7 @@ HTTPステータスを返すアプリ処理を同じプロセス内で検証し�
 ## RubyのAPIに組み込む
 
 MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必要です。公開版を使うにはGemfileに
-`gem "aauth", "= 0.2.0"` を追加し、`bundle install` を実行してください。
+`gem "aauth", "= 0.3.0"` を追加し、`bundle install` を実行してください。
 [英語READMEのコード例](README.md#add-verification-to-a-ruby-api)では
 `AAuth::Verifier` の入力と結果の使い方を確認できます。
 
@@ -85,7 +85,7 @@ GETとPython・Goの署名付きPOSTを検証できます。Gemの公開や実�
   再送を検出しません。POSTは設定した共有ストアで再送を検出します。`revoked:` を設定すれば、アプリが把握している失効済み
   トークンを発行者とトークンIDで拒否できます。組み込みの失効フィードはなく、
   鍵の変更はキャッシュ更新時に反映されます。
-- 公開v0.2.0では、人の身元確認・委任、送信側SDK、ES256、A2A・AP2連携、仕様全体への準拠は対象外です。
+- 人の身元確認・委任、ES256、A2A・AP2連携、仕様全体への準拠は対象外です。
   価格照会の身元確認は、購入や決済の承認ではありません。
 - アプリやプロキシのログに生のトークンや署名ヘッダーを残さないでください。
   Docker例の発行者は模擬です。[Phase 1のPython検証](https://github.com/cuichangquan/aauth-ruby/tree/main/research/phase1)は旧草案と
