@@ -43,6 +43,7 @@ jobs:
             install_pin="$(sed -n 's/^RUN gem install .* aauth --version \([^ ]*\)$/\1/p' "$dockerfile")"
             test -n "$public_pin" && test "$install_pin" = "$public_pin"
           done
+          grep -Fqx "ENV AAUTH_EXPECTED_VERSION=\${AAUTH_RAILS_VERSION:-$public_pin}" examples/rails/Dockerfile
           changelog_heading="$(grep -m 1 '^## ' CHANGELOG.md)"
           if [ "$version" != "$public_pin" ] || [ "$changelog_heading" = "## $version (unreleased)" ]; then
             ruby script/check_candidate.rb "$artifact" "$version" "$public_pin"
@@ -66,6 +67,12 @@ jobs:
         run: |
           RUBY_VERSION=3.4.13 docker compose -f examples/signed_requests/compose.yml run --build --rm demo
           RUBY_VERSION=4.0.10 docker compose -f examples/signed_requests/compose.yml run --build --rm demo
+      - name: Run the documented public RubyGems commands
+        env:
+          AAUTH_INSTALL_SOURCE: rubygems
+        run: |
+          docker compose -f examples/price_lookup/compose.yml run --build --rm demo
+          docker compose -f examples/signed_requests/compose.yml run --build --rm demo
 
   rails:
     name: Rails HTTPS (Ruby ${{ matrix.ruby }})

@@ -14,8 +14,8 @@ RUN --mount=type=bind,from=package,source=/tmp/aauth-candidate.gem,target=/tmp/a
     gem install --no-document --clear-sources --source https://rubygems.org /tmp/aauth-candidate.gem
 
 FROM base AS rubygems
-ENV AAUTH_EXPECTED_VERSION=0.3.1 AAUTH_RUN_POST_DEMO=1
-RUN gem install --no-document --clear-sources --source https://rubygems.org aauth --version 0.3.1
+ENV AAUTH_EXPECTED_VERSION=0.4.0 AAUTH_RUN_POST_DEMO=1
+RUN gem install --no-document --clear-sources --source https://rubygems.org aauth --version 0.4.0
 
 FROM ${AAUTH_INSTALL_SOURCE} AS demo
 COPY examples/price_lookup/demo.rb /demo/demo.rb

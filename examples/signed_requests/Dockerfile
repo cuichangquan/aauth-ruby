@@ -16,7 +16,7 @@ FROM base AS candidate
 RUN --mount=type=bind,from=package,source=/tmp/aauth-demo.gem,target=/tmp/aauth-demo.gem \
     gem install --no-document --clear-sources --source https://rubygems.org /tmp/aauth-demo.gem
 FROM base AS rubygems
-RUN gem install --no-document --clear-sources --source https://rubygems.org aauth --version 0.3.1
+RUN gem install --no-document --clear-sources --source https://rubygems.org aauth --version 0.4.0
 
 FROM ${AAUTH_INSTALL_SOURCE} AS demo
 COPY --from=node /usr/local/bin/node /usr/local/bin/node

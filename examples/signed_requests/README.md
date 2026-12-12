@@ -7,7 +7,7 @@ AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/signed_requests/compose
 AAUTH_INSTALL_SOURCE=rubygems RUBY_VERSION=4.0.10 docker compose -f examples/signed_requests/compose.yml run --build --rm demo
 ```
 
-This installs the published aauth 0.3.1 Gem during the image build. Omit
+This installs the published aauth 0.4.0 Gem during the image build. Omit
 `AAUTH_INSTALL_SOURCE=rubygems` to test a Gem built from the checkout. The running
 container has no external network, no exposed host ports, and a read-only root
 filesystem. It uses an ephemeral test TLS certificate and Agent Tokens. Nothing
