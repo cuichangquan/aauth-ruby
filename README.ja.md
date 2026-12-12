@@ -6,13 +6,13 @@
 RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元を確認し、
 操作を許可するかはアプリが判断します。**
 
-**公開状況：** RubyGemsの公開版はv0.3.0です。ソースのv0.3.1は未公開の候補版です。
-下記の公開Gem用DockerとGemfileの例は、正式公開と照合が済むまでv0.3.0を使います。
+**公開状況：** v0.3.1はRubyGemsで公開済みです。下記のDockerとGemfileの例は、
+照合済みの公開版を使用します。
 
 ## Dockerで試す
 
 DockerとComposeが使える環境で、このリポジトリのルートから
-[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.3.0)を試せます。
+[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.3.1)を試せます。
 
 ```sh
 AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
@@ -33,7 +33,7 @@ HTTPステータスを返すアプリ処理を同じプロセス内で検証し�
 
 結果が異なれば終了コードは0以外になります。開発中の候補版を試すには
 `AAUTH_INSTALL_SOURCE=rubygems` を外します。検証結果は
-[リリースノート](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.3.0)で確認できます。
+[リリースノート](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.3.1)で確認できます。
 
 ## 署名を生成する
 
@@ -45,7 +45,7 @@ HTTPステータスを返すアプリ処理を同じプロセス内で検証し�
 ## RubyのAPIに組み込む
 
 MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必要です。公開版を使うにはGemfileに
-`gem "aauth", "= 0.3.0"` を追加し、`bundle install` を実行してください。
+`gem "aauth", "= 0.3.1"` を追加し、`bundle install` を実行してください。
 [英語READMEのコード例](README.md#add-verification-to-a-ruby-api)では
 `AAuth::Verifier` の入力と結果の使い方を確認できます。
 

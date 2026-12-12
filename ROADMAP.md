@@ -10,30 +10,19 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Current baseline
 
-[v0.3.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.3.0) is published on
-[RubyGems](https://rubygems.org/gems/aauth/versions/0.3.0). It adds Ed25519 request
-signing to the existing receiver API. The public archive matched the approved
-SHA-256 and passed clean-install verification on Ruby 3.4.13 and 4.0.10.
-See the [signing guide](docs/SIGNING.md) and [verification record](docs/V0_3_0_RELEASE_EVIDENCE.md).
+[v0.3.1](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.3.1) is
+[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.3.1).
+It corrects packaged guidance and adds release checks without changing
+observable verification responses. The official archive matched the approved
+SHA-256 and passed isolated clean-install checks on Ruby 3.4 and 4.0.
+See the [compatibility decision](docs/V0_3_1_COMPATIBILITY.md).
 
-## Next action (patch release)
+## Next decision (v0.4.0)
 
-**Decide whether to publish the v0.3.1 candidate.** The patch corrects guidance
-distributed in the Gem and adds release checks. It preserves observable GET and
-POST responses; see the [compatibility decision](docs/V0_3_1_COMPATIBILITY.md)
-and [release checklist](docs/RELEASING.md). No registry publication or release tag
-before maintainer approval. Review the separate [v0.4.0 design draft](https://github.com/cuichangquan/aauth-ruby/pull/18) before implementing it.
-
-## Next action (P2)
-
-**Design the v0.4.0 Rails adoption example and live interoperability checks.**
-Start with a minimal API example that keeps the SDK Rails-independent. Prove
-that trusted ingress preserves raw targets, singleton headers and exact body
-bytes, and that a shared atomic store enforces POST replay policy. Treat live
-issuer interoperability and the A2A integration example as separate acceptance
-checks; do not infer them from synthetic fixtures. Recheck
-[upstream PR #23](https://github.com/openid/aauth-protocol/pull/23) before adding
-algorithms or widening the supported profile.
+Review the [Rails adoption, live issuer and A2A design draft](https://github.com/cuichangquan/aauth-ruby/pull/18).
+The recommended first scope is a minimal Rails signed GET example. POST
+replay policy, live issuer checks and A2A integration have separate acceptance
+criteria. The design has not been merged or selected for implementation.
 
 ## Completed P0 gate
 
@@ -54,7 +43,7 @@ algorithms or widening the supported profile.
 | v0.1.1 | P0 | Supported-profile validation and distribution hardening | Released and verified |
 | v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Released and verified |
 | v0.3.0 | P1 | Agent-side GET and JSON POST request signing | Released and verified |
-| v0.3.1 | Patch | Packaged guidance, response contracts and installed-Gem interoperability checks | Unpublished candidate |
+| v0.3.1 | Patch | Packaged guidance, response contracts and installed-Gem interoperability checks | Released and verified |
 | v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | Planned |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |
 | v0.6.0 | P3 | Person Identity Access | Planned |

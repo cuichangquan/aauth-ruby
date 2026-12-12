@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.1 (unreleased)
+## 0.3.1 (2026-12-12)
 
 - Fix the packaged POST guide and example comments so they match released APIs.
 - Preserve existing verifier error values and HTTP response fields while
