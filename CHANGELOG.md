@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-12)
 
 - Add a local signed A2A Task example using the published a2a-rails Gem.
 - Show Rails POST verification with a shared PostgreSQL replay store.

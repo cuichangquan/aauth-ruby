@@ -10,24 +10,22 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Current baseline
 
-[v0.3.1](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.3.1) is
-[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.3.1).
-It corrects packaged guidance and adds release checks without changing
-observable verification responses. The official archive matched the approved
-SHA-256 and passed isolated clean-install checks on Ruby 3.4 and 4.0.
-See the [compatibility decision](docs/V0_3_1_COMPATIBILITY.md).
+[v0.4.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.4.0) is
+[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.4.0).
+The [Rails examples](examples/rails/README.md) cover [signed GET](https://github.com/cuichangquan/aauth-ruby/pull/21),
+[shared PostgreSQL replay protection for POST](https://github.com/cuichangquan/aauth-ruby/pull/22)
+and [local A2A Task continuation](https://github.com/cuichangquan/aauth-ruby/pull/23).
+The [packaged examples](https://github.com/cuichangquan/aauth-ruby/pull/24)
+add no SDK runtime dependency. The [public archive verification](https://github.com/cuichangquan/aauth-ruby/actions/runs/48923274137)
+matched the approved SHA-256 and exercised the same Gem on Ruby 3.4.13 and 4.0.10.
 
-## Next action (v0.4.0)
+## Next action
 
-The [adoption design](https://github.com/cuichangquan/aauth-ruby/pull/18)
-has a [Rails GET example](https://github.com/cuichangquan/aauth-ruby/pull/21) and
-a [shared-store POST example](examples/rails/README.md#optional-post-with-postgresql).
-The [POST integration](https://github.com/cuichangquan/aauth-ruby/pull/22) precedes
-the [local A2A example](https://github.com/cuichangquan/aauth-ruby/pull/23).
-Verify the packaged examples and the exact v0.4.0 candidate on both Ruby
-versions using [the release checklist](docs/RELEASING.md). Keep the existing
-GET error for compatibility until a separate migration is approved. Live
-issuer validation is still outstanding and outside this release.
+Plan a controlled live issuer check using the [adoption design](https://github.com/cuichangquan/aauth-ruby/pull/18).
+Record issuer metadata availability and test prerequisites separately from
+token issuance and end-to-end acceptance. The local fixtures use synthetic
+issuers. Keep [GET error compatibility](docs/V0_3_1_COMPATIBILITY.md) until a
+separate migration is approved.
 
 ## Completed P0 gate
 
@@ -49,7 +47,7 @@ issuer validation is still outstanding and outside this release.
 | v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Released and verified |
 | v0.3.0 | P1 | Agent-side GET and JSON POST request signing | Released and verified |
 | v0.3.1 | Patch | Packaged guidance, response contracts and installed-Gem interoperability checks | Released and verified |
-| v0.4.0 | P2 | Packaged Rails GET, shared-store POST and local A2A examples | Release candidate |
+| v0.4.0 | P2 | Packaged Rails GET, shared-store POST and local A2A examples | Released and verified |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |
 | v0.6.0 | P3 | Person Identity Access | Planned |
 | v0.7.0 | P3 | PS Authorization | Planned |
@@ -67,9 +65,9 @@ issuer validation is still outstanding and outside this release.
 | Later | Signature algorithm expansion | Revisit upstream requirements before choosing ES256 or alternatives |
 | P1 (done in v0.2.0) | Replay protection | Decide policy, storage and concurrency semantics; document guarantees and limitations before enabling |
 | P1 (done in v0.3.0) | Agent-side signing | Documented sender API interoperable with independent implementations |
-| P2 | Rails integration example | Clear, safe adoption guidance without a Rails dependency in the core |
+| P2 (done in v0.4.0) | Rails integration example | Clear, safe adoption guidance without a Rails dependency in the core |
 | P2 | Live cross-language interoperability | Versioned evidence from controlled test environments |
-| P2 | A2A Rails integration example | Practical signed request flow without coupling the core to A2A |
+| P2 (done in v0.4.0) | A2A Rails integration example | Practical signed request flow without coupling the core to A2A |
 | P3 | Remaining access modes | Incremental, specification-aligned support |
 
 An injected atomic replay gate is part of the v0.2.0 POST design. No store driver or business idempotency lives in the SDK, and the GET profile is unchanged.

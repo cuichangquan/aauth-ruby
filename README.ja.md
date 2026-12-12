@@ -6,14 +6,13 @@
 RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元を確認し、
 操作を許可するかはアプリが判断します。**
 
-**公開状況：** v0.4.0候補の作成時点で照合済みの公開版はv0.3.1です。
-下記のDockerとGemfileの例ではこの版を使用します。最新の公開状況は
-[RubyGems](https://rubygems.org/gems/aauth)で確認できます。
+**公開状況：** v0.4.0をRubyGemsで公開しました。リポジトリのDockerサンプルと
+Gemfileの例は、配布ファイルを照合済みのv0.4.0を使用します。
 
 ## Dockerで試す
 
 DockerとComposeが使える環境で、このリポジトリのルートから
-[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.3.1)を試せます。
+[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.4.0)を試せます。
 
 ```sh
 AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
@@ -34,7 +33,7 @@ HTTPステータスを返すアプリ処理を同じプロセス内で検証し�
 
 結果が異なれば終了コードは0以外になります。開発中の候補版を試すには
 `AAUTH_INSTALL_SOURCE=rubygems` を外します。検証結果は
-[リリースノート](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.3.1)で確認できます。
+[リリースノート](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.4.0)で確認できます。
 
 ## Railsで試す
 
@@ -50,17 +49,18 @@ Gem本体にRails依存はありません。Docker Composeが使える環境で�
 sh examples/rails/run.sh
 ```
 
-v0.4.0のGemにはサンプル一式も同梱しています。同版をインストール済みなら、
-リポジトリを取得せずに実行できます。Dockerでは[手順書](examples/rails/README.md)に
-記載の公開版SDKを使います。
+`aauth 0.4.0` をインストール済みなら、リポジトリを取得せずに
+[同梱のサンプル](examples/rails/README.md)を実行できます。Gem内のDockerfileは
+公開準備時点のv0.3.1が既定なので、次のようにv0.4.0を明示してください。
 
 ```sh
-sh "$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.4.0").full_gem_path')/examples/rails/run.sh"
+root="$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.4.0").full_gem_path')"
+AAUTH_RAILS_VERSION=0.4.0 sh "$root/examples/rails/run.sh"
 ```
 
 ## 署名を生成する
 
-公開済みv0.3.0の `AAuth::Signer` は、
+v0.3.0から利用できる `AAuth::Signer` は、
 外部発行済みAgent TokenとEd25519鍵を使ってGET・JSON POSTに署名します。
 送信する原文とヘッダーを返し、トークン発行、HTTP通信、アプリの認可は行いません。
 [署名ガイド](docs/SIGNING.md)と[ローカルHTTPSのDockerデモ](examples/signed_requests/README.md)を参照してください。
@@ -68,7 +68,7 @@ sh "$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.4.0").full_gem
 ## RubyのAPIに組み込む
 
 MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必要です。公開版を使うにはGemfileに
-`gem "aauth", "= 0.3.1"` を追加し、`bundle install` を実行してください。
+`gem "aauth", "= 0.4.0"` を追加し、`bundle install` を実行してください。
 [英語READMEのコード例](README.md#add-verification-to-a-ruby-api)では
 `AAuth::Verifier` の入力と結果の使い方を確認できます。
 

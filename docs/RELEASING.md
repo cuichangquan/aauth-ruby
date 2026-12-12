@@ -51,8 +51,10 @@ To repeat the checks on Linux with Docker Compose and Ruby installed, run
    limitations, verification results and the public hash. Confirm the
    registry documentation link and record outstanding checks.
 7. In a follow-up documentation PR, update the price lookup, signed requests
-   and Rails Docker pins,
-   documentation status, version links and changelog date. Verify
+   and Rails Docker pins, documentation status, version links and changelog
+   date. The packaged Rails Dockerfile keeps the pre-release public pin.
+   Show `AAUTH_RAILS_VERSION` explicitly in both READMEs and the release notes
+   for users running the examples from the installed Gem. Verify
    `AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo`
    and
    `AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/signed_requests/compose.yml run --build --rm demo`.

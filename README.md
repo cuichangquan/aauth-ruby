@@ -6,14 +6,13 @@ An independent Ruby SDK for receiving signed agent requests under
 [Agent Auth (AAuth)](https://openid.net/wg/aauth/). It verifies the agent's identity.
 **Your application decides what that identity may do.**
 
-**Release status:** At the v0.4.0 candidate build, v0.3.1 was the verified
-RubyGems version. The public Docker and Gemfile examples below pin that release.
-See [RubyGems](https://rubygems.org/gems/aauth) for current availability.
+**Release status:** v0.4.0 is published on RubyGems. The repository Docker
+examples and the Gemfile snippet use this verified release.
 
 ## Try it with Docker
 
 From the repository root, with Docker and Compose available, try the
-[published RubyGems package](https://rubygems.org/gems/aauth/versions/0.3.1):
+[published RubyGems package](https://rubygems.org/gems/aauth/versions/0.4.0):
 
 ```sh
 AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
@@ -34,7 +33,7 @@ listen on a port, and has no runtime network access. **No order or payment is ma
 
 The command exits nonzero on an unexpected result. Contributors can omit
 `AAUTH_INSTALL_SOURCE=rubygems` to build and test the candidate from the current checkout instead.
-See the [release notes](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.3.1) for package verification.
+See the [release notes](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.4.0) for package verification.
 
 ## Try a Rails API
 
@@ -50,17 +49,18 @@ Run all three checks from the repository root with Docker Compose.
 sh examples/rails/run.sh
 ```
 
-The v0.4.0 package also includes the examples. With that version installed,
-you can run them without a checkout. The Docker build uses the public SDK
-pin described in the [Rails guide](examples/rails/README.md).
+If you have installed `aauth 0.4.0`, you can run the [three examples](examples/rails/README.md)
+without a checkout. Set the version explicitly because the Dockerfile inside
+that Gem defaults to the previous public release (0.3.1).
 
 ```sh
-sh "$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.4.0").full_gem_path')/examples/rails/run.sh"
+root="$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.4.0").full_gem_path')"
+AAUTH_RAILS_VERSION=0.4.0 sh "$root/examples/rails/run.sh"
 ```
 
 ## Sign requests
 
-The published v0.3.0 Gem includes
+Since v0.3.0, the Gem has included
 `AAuth::Signer` for Ed25519 GET and JSON POST using an external Agent Token.
 It returns the exact bytes and headers for your HTTP client; it does not
 issue tokens, send requests, or grant application permissions.
@@ -69,7 +69,7 @@ See the [signing guide](docs/SIGNING.md) and [local HTTPS Docker demo](examples/
 ## Add verification to a Ruby API
 
 Requires MRI Ruby 3.4 or 4.0, RubyGems 3.5.3 or later, and an OpenSSL build with Ed25519 support. To use the published version, add
-`gem "aauth", "= 0.3.1"` to your Gemfile and run `bundle install`.
+`gem "aauth", "= 0.4.0"` to your Gemfile and run `bundle install`.
 Reuse a long-lived verifier for each trust configuration. Cache state and the
 refresh limit are not shared across processes or verifier instances.
 

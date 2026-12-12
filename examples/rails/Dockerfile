@@ -4,7 +4,7 @@ FROM node:22.24.0-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc5
 FROM ruby:${RUBY_VERSION}-bookworm AS sdk
 ARG AAUTH_RAILS_VERSION
 ARG AAUTH_ARCHIVE_SHA256=""
-ENV AAUTH_EXPECTED_VERSION=${AAUTH_RAILS_VERSION:-0.3.1}
+ENV AAUTH_EXPECTED_VERSION=${AAUTH_RAILS_VERSION:-0.4.0}
 WORKDIR /demo/rails
 RUN --mount=type=bind,target=/input \
     set -eu && \
