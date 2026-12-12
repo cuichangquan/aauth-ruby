@@ -8,7 +8,7 @@ class PostEndpoint < QuoteEndpoint
     return { status: 405 } unless frame["method"] == "POST"
     target = frame.fetch("target").freeze
     headers = frame.fetch("headers")
-    return { status: 400 } unless headers["host"] == HOST && target.partition("?").first == PATH
+    return { status: 400 } unless headers["host"] == HOST && route?(target, headers)
 
     result = @verifier.verify_post_request(
       method: "POST", authority: HOST, target: target, headers: headers,
@@ -16,6 +16,16 @@ class PostEndpoint < QuoteEndpoint
     )
     return failure(result) unless result.success?
 
+    deliver(result, target)
+  end
+
+  private
+
+  def route?(target, _headers)
+    target.partition("?").first == PATH
+  end
+
+  def deliver(result, target)
     dispatch(result, target, "POST")
   end
 end

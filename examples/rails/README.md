@@ -1,6 +1,14 @@
 # A signed tea quote in Rails
 
-From the repository root, run this with Docker Compose.
+Run the GET, PostgreSQL POST and A2A examples together. From the repository
+root with Docker Compose installed, run:
+
+```sh
+sh examples/rails/run.sh
+```
+
+The script stops on a failed check and removes its temporary PostgreSQL
+project on exit. To run **only GET** without a database:
 
 ```sh
 docker compose -f examples/rails/compose.yml run --build --rm demo
@@ -9,8 +17,8 @@ docker compose -f examples/rails/compose.yml run --build --rm demo
 The build installs `aauth 0.3.1` from RubyGems. Only the examples enter
 the image. Set `RUBY_VERSION=4.0.10` before the command to run the other
 CI version (default 3.4.13). The API uses Rails 8.1.4.1 (railties and
-Action Pack), Rack 3.2.7 and Node 22.24.0. No database, account or
-host Ruby is needed. The disposable container has no external network.
+Action Pack), Rack 3.2.7 and Node 22.24.0. The GET demo needs no database,
+account or host Ruby. The GET container has no external network.
 
 | HTTPS request | Expected response |
 | --- | --- |
@@ -79,3 +87,34 @@ through the SDK-supplied expiry, monitor clock alignment and only clean up
 after that deadline. This demo discards all state at teardown. A real
 service needs durable storage, bounded latency and its own idempotency policy
 for newly signed requests. See the [POST integration guide](../../docs/POST_INTEGRATION.md).
+
+## Signed A2A Task
+
+Run the isolated A2A JSON-RPC example from the repository root.
+
+```sh
+docker compose -f examples/rails/post.yml run --build --rm a2a
+docker compose -f examples/rails/post.yml down -v
+```
+
+[The client](check_a2a.rb) serializes each message once, signs the exact
+POST to `/a2a` and sends it over local HTTPS. [The endpoint](task_endpoint.rb)
+shares the POST verification and PostgreSQL replay policy. Only verified
+body bytes and a locally mapped principal reach the A2A runtime.
+
+1. An unsigned request receives HTTP 401 before A2A dispatch.
+2. The buyer asks for tea. A signed `SendMessage` returns an input-required
+   Task. Repeating the same signed request receives HTTP 401 before dispatch.
+3. A different verified principal receives the JSON-RPC Task-not-found error
+   when reading the buyer's Task.
+4. The buyer signs a new message with the same Task ID and quantity 3.
+   The Task completes with a 1,500 JPY quote. A signed `GetTask` returns
+   the same Task, context, status and artifact.
+
+The demo pins `a2a-rails 0.5.1`, `agent2agent 2.0.0` and the A2A 1.0
+JSON-RPC binding. The ingress accepts only version 1.0 for this route.
+The test process calls the version-specific Rails runtime directly with
+the default engine routes disabled. Task state lives in one process.
+PostgreSQL stores replay reservations only. This local integration adds
+no Agent Card security scheme and makes no claim about external issuers,
+streaming, payment authorization or other bindings.

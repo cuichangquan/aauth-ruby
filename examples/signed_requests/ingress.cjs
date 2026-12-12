@@ -8,10 +8,12 @@ const net = require('node:net');
 const readline = require('node:readline');
 
 const host = 'shop.example';
-const getOnly = process.argv[4] === 'rails-get';
+const mode = process.argv[4];
+const a2a = mode === 'rails-a2a';
 const maxBytes = 65536;
 const singleton = new Set(['host', 'content-length', 'content-type', 'content-digest',
   'signature-key', 'signature-input', 'signature']);
+if (a2a) singleton.add('a2a-version');
 const forbidden = new Set(['transfer-encoding', 'trailer', 'content-encoding',
   'expect', 'x-http-method-override', 'x-method-override']);
 function admissionFields(raw) {
@@ -52,10 +54,11 @@ const origin = https.createServer({
   headersTimeout: 4000,
   maxHeaderSize: 24576
 }, (req, res) => {
-  if (req.httpVersion !== '1.1' || req.socket.servername !== host ||
-      !/^\/prices\/tea(?:\?[^#]*)?$/.test(req.url)) return answer(res, 400);
+  if (req.httpVersion !== '1.1' || req.socket.servername !== host) return answer(res, 400);
+  if (a2a ? req.url !== '/a2a' : !/^\/prices\/tea(?:\?[^#]*)?$/.test(req.url)) return answer(res, 400);
   if (req.url.length > 8192) return answer(res, 414);
-  if (getOnly && req.method !== 'GET') return answer(res, 405);
+  if ((a2a || mode === 'rails-post') && req.method !== 'POST') return answer(res, 405);
+  if (mode === 'rails-get' && req.method !== 'GET') return answer(res, 405);
   if (!['GET', 'POST'].includes(req.method)) return answer(res, 405);
 
   const fields = admissionFields(req.rawHeaders);
