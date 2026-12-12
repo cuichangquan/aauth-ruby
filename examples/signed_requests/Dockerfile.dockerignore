@@ -1,0 +1,12 @@
+**
+!aauth.gemspec
+!README.md
+!README.ja.md
+!CHANGELOG.md
+!LICENSE
+!lib/
+!lib/**
+!docs/
+!docs/**
+!examples/
+!examples/**

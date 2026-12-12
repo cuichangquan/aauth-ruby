@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- Add AAuth::Signer for Ed25519 GET and JSON POST with an externally issued
+  Agent Token, bounded inputs and immutable exact-wire snapshots.
+- Keep receiver behavior and both verification APIs unchanged.
+- Add the sender guide, controlled HTTPS Docker demo, and bidirectional
+  Python and Go interoperability harness. No new runtime dependencies.
+
 ## 0.2.0 (2026-12-11)
 
 - Add opt-in JSON POST verification with signed Content-Digest and Content-Type,

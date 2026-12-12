@@ -14,12 +14,13 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Next action (P1)
 
-**Design agent-side request signing for v0.3.0.** Pin the protocol baseline,
-specify the key and signing API, and agree on independent Python and Go
-verification cases before implementing it. Recheck
-[upstream Protocol PR #23](https://github.com/openid/aauth-protocol/pull/23)
-before expanding beyond Ed25519. Treat live issuer and production-ingress
-checks as separate evidence; local fixture interoperability does not establish them.
+**Approve and publish the verified v0.3.0 candidate.** See the [sender design](docs/V0_3_0_SIGNING_DESIGN.md),
+[usage guide](docs/SIGNING.md), and [verification record](docs/V0_3_0_RELEASE_EVIDENCE.md).
+After explicit maintainer approval and registry publication, compare the
+published archive against the approved SHA-256 before updating the tag,
+release notes, and published Docker pin. After release, prioritize a bounded
+Rails adoption and live interoperability design before adding access modes.
+Recheck [upstream PR #23](https://github.com/openid/aauth-protocol/pull/23) before expanding beyond Ed25519.
 
 ## Completed P0 gate
 
@@ -39,7 +40,7 @@ checks as separate evidence; local fixture interoperability does not establish t
 | v0.1.0 | — | Initial Agent Identity Access verification | Released |
 | v0.1.1 | P0 | Supported-profile validation and distribution hardening | Released and verified |
 | v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Released and verified |
-| v0.3.0 | P1 | Agent-side request signing SDK | Planned |
+| v0.3.0 | P1 | Agent-side GET and JSON POST request signing | Candidate; formal publication requires approval |
 | v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | Planned |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |
 | v0.6.0 | P3 | Person Identity Access | Planned |
@@ -57,7 +58,7 @@ checks as separate evidence; local fixture interoperability does not establish t
 | P1 (done in v0.2.0) | POST and body verification | Supported requests verify integrity of the actual received body |
 | Later | Signature algorithm expansion | Revisit upstream requirements before choosing ES256 or alternatives |
 | P1 (done in v0.2.0) | Replay protection | Decide policy, storage and concurrency semantics; document guarantees and limitations before enabling |
-| P1 | Agent-side signing | Documented sender API interoperable with independent implementations |
+| P1 (candidate) | Agent-side signing | Documented sender API interoperable with independent implementations |
 | P2 | Rails integration example | Clear, safe adoption guidance without a Rails dependency in the core |
 | P2 | Live cross-language interoperability | Versioned evidence from controlled test environments |
 | P2 | A2A Rails integration example | Practical signed request flow without coupling the core to A2A |
