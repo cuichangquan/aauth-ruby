@@ -6,7 +6,7 @@ WORKDIR /demo
 FROM base AS package
 WORKDIR /src
 COPY . .
-RUN gem build aauth.gemspec --output /tmp/aauth-candidate.gem
+RUN gem build --strict aauth.gemspec --output /tmp/aauth-candidate.gem
 
 FROM base AS candidate
 ENV AAUTH_RUN_POST_DEMO=1

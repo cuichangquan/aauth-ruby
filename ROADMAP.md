@@ -23,9 +23,11 @@ The [adoption design](https://github.com/cuichangquan/aauth-ruby/pull/18)
 has a [Rails GET example](https://github.com/cuichangquan/aauth-ruby/pull/21) and
 a [shared-store POST example](examples/rails/README.md#optional-post-with-postgresql).
 The [POST integration](https://github.com/cuichangquan/aauth-ruby/pull/22) precedes
-the [local A2A example](examples/rails/README.md#signed-a2a-task). Review local
-results before selecting a release. Live issuer validation and the GET
-error migration each require a separate decision.
+the [local A2A example](https://github.com/cuichangquan/aauth-ruby/pull/23).
+Verify the packaged examples and the exact v0.4.0 candidate on both Ruby
+versions using [the release checklist](docs/RELEASING.md). Keep the existing
+GET error for compatibility until a separate migration is approved. Live
+issuer validation is still outstanding and outside this release.
 
 ## Completed P0 gate
 
@@ -47,7 +49,7 @@ error migration each require a separate decision.
 | v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Released and verified |
 | v0.3.0 | P1 | Agent-side GET and JSON POST request signing | Released and verified |
 | v0.3.1 | Patch | Packaged guidance, response contracts and installed-Gem interoperability checks | Released and verified |
-| v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | In progress |
+| v0.4.0 | P2 | Packaged Rails GET, shared-store POST and local A2A examples | Release candidate |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |
 | v0.6.0 | P3 | Person Identity Access | Planned |
 | v0.7.0 | P3 | PS Authorization | Planned |

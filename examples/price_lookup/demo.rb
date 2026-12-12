@@ -76,7 +76,7 @@ module Example
   end
 end
 
-expected_version = ENV.fetch("AAUTH_EXPECTED_VERSION", "0.3.1")
+expected_version = ENV.fetch("AAUTH_EXPECTED_VERSION", "0.4.0")
 installed = Gem.loaded_specs.fetch("aauth")
 entrypoint = File.realpath(File.join(installed.full_gem_path, "lib", "aauth.rb"))
 unless installed.version.to_s == expected_version &&

@@ -6,8 +6,9 @@
 RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元を確認し、
 操作を許可するかはアプリが判断します。**
 
-**公開状況：** v0.3.1はRubyGemsで公開済みです。下記のDockerとGemfileの例は、
-照合済みの公開版を使用します。
+**公開状況：** v0.4.0候補の作成時点で照合済みの公開版はv0.3.1です。
+下記のDockerとGemfileの例ではこの版を使用します。最新の公開状況は
+[RubyGems](https://rubygems.org/gems/aauth)で確認できます。
 
 ## Dockerで試す
 
@@ -47,6 +48,14 @@ Gem本体にRails依存はありません。Docker Composeが使える環境で�
 
 ```sh
 sh examples/rails/run.sh
+```
+
+v0.4.0のGemにはサンプル一式も同梱しています。同版をインストール済みなら、
+リポジトリを取得せずに実行できます。Dockerでは[手順書](examples/rails/README.md)に
+記載の公開版SDKを使います。
+
+```sh
+sh "$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.4.0").full_gem_path')/examples/rails/run.sh"
 ```
 
 ## 署名を生成する

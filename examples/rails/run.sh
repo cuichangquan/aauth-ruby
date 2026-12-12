@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run the three published-Gem examples without sharing a database across runs.
+# Run the three Rails examples without sharing a database across runs.
 set -eu
 cd "$(dirname "$0")"
 project="aauth-rails-$$"
