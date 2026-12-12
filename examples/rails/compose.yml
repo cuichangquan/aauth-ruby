@@ -2,6 +2,7 @@ services:
   demo:
     build:
       context: ..
+      target: get
       dockerfile: rails/Dockerfile
       args:
         RUBY_VERSION: ${RUBY_VERSION:-3.4.13}

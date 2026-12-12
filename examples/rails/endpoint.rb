@@ -23,25 +23,27 @@ class QuoteEndpoint
     result = @verifier.verify_request(method: "GET", authority: HOST, target: target, headers: headers)
     return failure(result) unless result.success?
 
-    dispatch(result, target)
+    dispatch(result, target, "GET")
   end
 
   private
 
   def failure(result)
     status = case result.error
-             when :key_unavailable then 503
+             when :key_unavailable, :replay_unavailable, :post_disabled then 503
+             when :unsupported_media_type then 415
+             when :payload_too_large then 413
              when :unsupported_request then 400
              else 401
              end
     { status: status, headers: result.response_headers }
   end
 
-  def dispatch(result, target)
+  def dispatch(result, target, method)
     # Construct a fresh, fixed-route Rack environment after admission. Only
     # application data crosses this boundary. No cookies or proof headers.
     env = {
-      "REQUEST_METHOD" => "GET", "SCRIPT_NAME" => "", "PATH_INFO" => PATH,
+      "REQUEST_METHOD" => method, "SCRIPT_NAME" => "", "PATH_INFO" => PATH,
       "QUERY_STRING" => target.partition("?").last,
       "SERVER_NAME" => HOST, "SERVER_PORT" => "443", "HTTP_HOST" => HOST,
       "SERVER_PROTOCOL" => "HTTP/1.1", "rack.url_scheme" => "https",
@@ -49,6 +51,7 @@ class QuoteEndpoint
       "quote.principal" => [result.issuer, result.agent_id].freeze,
       "quote.target" => target
     }
+    env["quote.verified_body"] = result.verified_body if method == "POST"
     status, _, response = @app.call(env)
     bytes = +""
     response.each { |chunk| bytes << chunk }
