@@ -35,6 +35,13 @@ The command exits nonzero on an unexpected result. Contributors can omit
 `AAUTH_INSTALL_SOURCE=rubygems` to build and test the candidate from the current checkout instead.
 See the [release notes](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.3.1) for package verification.
 
+## Try a Rails API
+
+[Run the Rails quote example](https://github.com/cuichangquan/aauth-ruby/tree/main/examples/rails)
+with Docker Compose. A signed GET reaches a Rails controller through local
+HTTPS. The controller checks the verified identity before returning a price.
+The Gem keeps its existing dependencies.
+
 ## Sign requests
 
 The published v0.3.0 Gem includes
@@ -102,7 +109,7 @@ trusted-ingress requirements. Omit `AAUTH_INSTALL_SOURCE=rubygems` from the
 Docker command to test the locally built candidate with GET and the independent
 Python/Go POST fixtures. That mode does not publish or use a live issuer.
 
-## Published v0.3.0 profile and limits
+## Published profile and limits
 
 - API-side **Agent Identity Access** from [AAuth Protocol 1.0 draft 00](https://openid.net/specs/aauth-protocol-1_0-00.html) and [OpenID Signature Keys 1.0 draft 00](https://openid.net/specs/openid-signature-keys-1_0-00.html): bodyless GET and opt-in JSON POST, Ed25519 only, and an explicit list of trusted HTTPS issuers. This draft profile is not a claim of full AAuth conformance.
 - For GET, supported HTTP signature components are `@method`, `@authority`, `@path`, `@query`, and `signature-key`, without component parameters. Query coverage is required when the request target includes a query.

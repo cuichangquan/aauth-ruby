@@ -1,0 +1,7 @@
+**
+!signed_requests/
+!signed_requests/run.rb
+!signed_requests/ingress.cjs
+!rails/
+!rails/*.rb
+!rails/check_fields.cjs

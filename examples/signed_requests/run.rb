@@ -47,13 +47,12 @@ module SignedRequestsDemo
     end
   end
 
-  def build_verifier(provider)
+  def build_verifier(provider, post: nil)
     jwks_uri = "#{ISSUER}/keys"
     discovery = {
       "#{ISSUER}/.well-known/aauth-agent.json" => JSON.generate(issuer: ISSUER, jwks_uri: jwks_uri),
       jwks_uri => JSON.generate(keys: [public_jwk(provider).merge("kid" => KID)])
     }
-    post = AAuth::PostProfile.new(replay_store: DemoStore.new, replay_namespace: "signed-demo")
     AAuth::Verifier.new(trusted_issuers: [ISSUER], transport: ->(url) { discovery.fetch(url.to_s) }, post: post)
   end
 
@@ -132,7 +131,8 @@ module SignedRequestsDemo
     raise "expected installed aauth #{expected_version}" unless installed.version.to_s == expected_version
     puts "aauth #{installed.version} on Ruby #{RUBY_VERSION}"
     provider, buyer, viewer = Array.new(3) { OpenSSL::PKey.generate_key("ED25519") }
-    verifier = build_verifier(provider)
+    post = AAuth::PostProfile.new(replay_store: DemoStore.new, replay_namespace: "signed-demo")
+    verifier = build_verifier(provider, post: post)
     allowed = AAuth::Signer.new(authority: AUTHORITY, private_key: buyer, agent_token: issue_token(provider, buyer, AGENT))
     denied = AAuth::Signer.new(authority: AUTHORITY, private_key: viewer, agent_token: issue_token(provider, viewer, OTHER_AGENT))
     Dir.mktmpdir("aauth-demo") do |dir|
@@ -190,4 +190,4 @@ module SignedRequestsDemo
   end
 end
 
-SignedRequestsDemo.run
+SignedRequestsDemo.run if $PROGRAM_NAME == __FILE__

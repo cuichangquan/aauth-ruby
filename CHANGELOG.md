@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a repository example of a signed HTTPS GET to a Rails API using the published Gem.
+
 ## 0.3.1 (2026-12-12)
 
 - Fix the packaged POST guide and example comments so they match released APIs.

@@ -17,12 +17,13 @@ observable verification responses. The official archive matched the approved
 SHA-256 and passed isolated clean-install checks on Ruby 3.4 and 4.0.
 See the [compatibility decision](docs/V0_3_1_COMPATIBILITY.md).
 
-## Next decision (v0.4.0)
+## Next action (v0.4.0)
 
-Review the [Rails adoption, live issuer and A2A design draft](https://github.com/cuichangquan/aauth-ruby/pull/18).
-The recommended first scope is a minimal Rails signed GET example. POST
-replay policy, live issuer checks and A2A integration have separate acceptance
-criteria. The design has not been merged or selected for implementation.
+The [adoption design](https://github.com/cuichangquan/aauth-ruby/pull/18)
+starts with the [Rails GET example](examples/rails/README.md). Verify both
+Ruby versions in CI before adding POST with a shared replay store.
+A2A depends on POST. Live issuer validation and the GET error migration
+each require a separate decision.
 
 ## Completed P0 gate
 
@@ -44,7 +45,7 @@ criteria. The design has not been merged or selected for implementation.
 | v0.2.0 | P1 | Opt-in POST, signed JSON content integrity and host-supplied atomic replay claim (Ed25519) | Released and verified |
 | v0.3.0 | P1 | Agent-side GET and JSON POST request signing | Released and verified |
 | v0.3.1 | Patch | Packaged guidance, response contracts and installed-Gem interoperability checks | Released and verified |
-| v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | Planned |
+| v0.4.0 | P2 | Rails adoption example, live interoperability and A2A integration example | In progress |
 | v0.5.0 | P3 | Resource-Managed Access | Planned |
 | v0.6.0 | P3 | Person Identity Access | Planned |
 | v0.7.0 | P3 | PS Authorization | Planned |

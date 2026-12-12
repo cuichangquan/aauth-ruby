@@ -8,11 +8,29 @@ const net = require('node:net');
 const readline = require('node:readline');
 
 const host = 'shop.example';
+const getOnly = process.argv[4] === 'rails-get';
 const maxBytes = 65536;
 const singleton = new Set(['host', 'content-length', 'content-type', 'content-digest',
   'signature-key', 'signature-input', 'signature']);
 const forbidden = new Set(['transfer-encoding', 'trailer', 'content-encoding',
   'expect', 'x-http-method-override', 'x-method-override']);
+function admissionFields(raw) {
+  // Do not let Node silently truncate headers before this raw duplicate scan.
+  if (raw.length > 512) return null;
+  const fields = Object.create(null);
+  for (let i = 0; i < raw.length; i += 2) {
+    const key = raw[i].toLowerCase();
+    if (forbidden.has(key)) return null;
+    if (!singleton.has(key)) continue;
+    if (Object.hasOwn(fields, key)) return null;
+    fields[key] = raw[i + 1];
+  }
+  return fields;
+}
+
+module.exports = { admissionFields };
+if (require.main !== module) return;
+
 let pending;
 function answer(res, status, fields = {}, object = {}) {
   res.writeHead(status, {...fields, 'Content-Type': 'application/json', Connection: 'close'});
@@ -36,18 +54,12 @@ const origin = https.createServer({
 }, (req, res) => {
   if (req.httpVersion !== '1.1' || req.socket.servername !== host ||
       !/^\/prices\/tea(?:\?[^#]*)?$/.test(req.url)) return answer(res, 400);
+  if (req.url.length > 8192) return answer(res, 414);
+  if (getOnly && req.method !== 'GET') return answer(res, 405);
   if (!['GET', 'POST'].includes(req.method)) return answer(res, 405);
 
-  // Do not let Node silently truncate headers before this raw duplicate scan.
-  if (req.rawHeaders.length > 512) return answer(res, 400);
-  const fields = Object.create(null);
-  for (let i = 0; i < req.rawHeaders.length; i += 2) {
-    const key = req.rawHeaders[i].toLowerCase();
-    if (forbidden.has(key)) return answer(res, 400);
-    if (!singleton.has(key)) continue;
-    if (Object.hasOwn(fields, key)) return answer(res, 400);
-    fields[key] = req.rawHeaders[i + 1];
-  }
+  const fields = admissionFields(req.rawHeaders);
+  if (!fields) return answer(res, 400);
   if (fields.host !== host) return answer(res, 400);
   const declared = fields['content-length'];
   if (declared !== undefined && !/^\d{1,10}$/.test(declared)) return answer(res, 400);
