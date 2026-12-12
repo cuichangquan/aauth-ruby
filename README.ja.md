@@ -35,6 +35,12 @@ HTTPステータスを返すアプリ処理を同じプロセス内で検証し�
 `AAUTH_INSTALL_SOURCE=rubygems` を外します。検証結果は
 [リリースノート](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.3.1)で確認できます。
 
+## Railsで試す
+
+[価格照会のRailsサンプル](https://github.com/cuichangquan/aauth-ruby/tree/main/examples/rails)では、
+署名付きGETをローカルHTTPSで受け取り、Rails側で閲覧権限を確認します。
+Docker Composeで実行でき、Gem本体にRails依存はありません。
+
 ## 署名を生成する
 
 公開済みv0.3.0の `AAuth::Signer` は、

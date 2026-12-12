@@ -1,0 +1,6 @@
+**
+!signed_requests/
+!signed_requests/run.rb
+!signed_requests/ingress.cjs
+!rails/
+!rails/*.rb

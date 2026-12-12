@@ -8,6 +8,7 @@ const net = require('node:net');
 const readline = require('node:readline');
 
 const host = 'shop.example';
+const getOnly = process.argv[4] === 'rails-get';
 const maxBytes = 65536;
 const singleton = new Set(['host', 'content-length', 'content-type', 'content-digest',
   'signature-key', 'signature-input', 'signature']);
@@ -36,6 +37,8 @@ const origin = https.createServer({
 }, (req, res) => {
   if (req.httpVersion !== '1.1' || req.socket.servername !== host ||
       !/^\/prices\/tea(?:\?[^#]*)?$/.test(req.url)) return answer(res, 400);
+  if (req.url.length > 8192) return answer(res, 414);
+  if (getOnly && req.method !== 'GET') return answer(res, 405);
   if (!['GET', 'POST'].includes(req.method)) return answer(res, 405);
 
   // Do not let Node silently truncate headers before this raw duplicate scan.
