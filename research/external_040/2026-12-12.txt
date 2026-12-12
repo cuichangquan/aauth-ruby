@@ -79,4 +79,23 @@ api.aauth.sidecat.dev signed GET: HTTP 200
 PASS Ruby -> api.aauth.sidecat.dev: exact issued subject
 go-api.aauth.sidecat.dev signed GET: HTTP 200
 PASS Ruby -> go-api.aauth.sidecat.dev: exact issued subject
-Exit 0. Ruby 4.0 direct discovery was not run here.
+Exit 0. This first ARM64 run used Ruby 3.4 only.
+
+Separate Ruby 4.0 direct discovery follow-up | Docker 29.9.2 / Linux arm64
+Public aauth 0.4.0 archive matched above. Harness head: f9c595c379524d0c81a68810d7b1a13c7057f467.
+Ruby 4.0.10 (a704b7cd95), OpenSSL 3.0.22, Node 18.20.4, Python 3.12.16 and uv 0.13.13.
+Proxy variables unset; stock direct HTTPS, no injected transport on the default-discovery check.
+discovery: HTTP 200
+JWKS: HTTP 200
+enroll: HTTP 201
+refresh: HTTP 200
+PASS 4.0.10 default discovery and signed GET (accepted)
+PASS 4.0.10 local issuer allowlist rejects
+PASS 4.0.10 Python by Sidecat -> Ruby local HTTPS GET (fetched JWKS)
+PASS 4.0.10 Python by Sidecat -> Ruby local HTTPS POST (fetched JWKS)
+PASS 4.0.10 local atomic replay gate rejects exact duplicate without a verified body
+api.aauth.sidecat.dev signed GET: HTTP 200
+PASS Ruby -> api.aauth.sidecat.dev: exact issued subject
+go-api.aauth.sidecat.dev signed GET: HTTP 200
+PASS Ruby -> go-api.aauth.sidecat.dev: exact issued subject
+Exit 0.

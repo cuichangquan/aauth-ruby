@@ -21,14 +21,12 @@ matched the approved SHA-256 and exercised the same Gem on Ruby 3.4.13 and 4.0.1
 
 ## Next action
 
-Complete the remaining stock-discovery check on Ruby 4.0 using a direct
-public DNS and HTTPS environment. The [external interop record](research/external_040/README.md)
-now includes a stock verifier pass on Ruby 3.4, as well as live issuance,
-hosted Rust/Go GET acceptance, and separate loopback HTTPS results on both Ruby
-versions. Hosted POST remains unverified. Keep
+Scope Resource-Managed Access against the current upstream draft before
+changing the SDK. Preserve the [external interop baseline](research/external_040/README.md):
+live Sidecat issuance, stock discovery on Ruby 3.4 and 4.0, and hosted Rust/Go
+GET acceptance. Hosted POST remains unverified. Keep
 [GET error compatibility](docs/V0_3_1_COMPATIBILITY.md) until a separate
 migration is approved. No patch release is needed for these findings.
-Resource-Managed Access remains the next planned feature.
 
 ## Completed P0 gate
 
@@ -69,7 +67,7 @@ Resource-Managed Access remains the next planned feature.
 | P1 (done in v0.2.0) | Replay protection | Decide policy, storage and concurrency semantics; document guarantees and limitations before enabling |
 | P1 (done in v0.3.0) | Agent-side signing | Documented sender API interoperable with independent implementations |
 | P2 (done in v0.4.0) | Rails integration example | Clear, safe adoption guidance without a Rails dependency in the core |
-| P2 | Live cross-language interoperability | Hosted issuance and GET verified; stock discovery verified on Ruby 3.4, Ruby 4.0 and hosted POST still open |
+| P2 | Live cross-language interoperability | Hosted issuance, GET and stock discovery verified on Ruby 3.4 and 4.0; hosted POST still open |
 | P2 (done in v0.4.0) | A2A Rails integration example | Practical signed request flow without coupling the core to A2A |
 | P3 | Remaining access modes | Incremental, specification-aligned support |
 
