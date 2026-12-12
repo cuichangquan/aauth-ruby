@@ -79,3 +79,33 @@ through the SDK-supplied expiry, monitor clock alignment and only clean up
 after that deadline. This demo discards all state at teardown. A real
 service needs durable storage, bounded latency and its own idempotency policy
 for newly signed requests. See the [POST integration guide](../../docs/POST_INTEGRATION.md).
+
+## Signed A2A Task
+
+Run the isolated A2A JSON-RPC example from the repository root.
+
+```sh
+docker compose -f examples/rails/post.yml run --build --rm a2a
+docker compose -f examples/rails/post.yml down -v
+```
+
+[The client](check_a2a.rb) serializes each message once, signs the exact
+POST to `/a2a` and sends it over local HTTPS. [The endpoint](task_endpoint.rb)
+shares the POST verification and PostgreSQL replay policy. Only verified
+body bytes and a locally mapped principal reach the A2A runtime.
+
+1. The buyer asks for tea. `SendMessage` returns an input-required Task.
+2. An unsigned request and a repeated signed request each receive HTTP
+   401 before A2A dispatch. A different verified principal receives the
+   JSON-RPC Task-not-found error when reading the buyer's Task.
+3. The buyer signs a new message with the same Task ID and quantity 3.
+   The Task completes with a 1,500 JPY quote. A signed `GetTask` returns
+   the same Task, context, status and artifact.
+
+The demo pins `a2a-rails 0.5.1`, `agent2agent 2.0.0` and the A2A 1.0
+JSON-RPC binding. The ingress accepts only version 1.0 for this route.
+The test process calls the version-specific Rails runtime directly with
+the default engine routes disabled. Task state lives in one process.
+PostgreSQL stores replay reservations only. This local integration adds
+no Agent Card security scheme and makes no claim about external issuers,
+streaming, payment authorization or other bindings.

@@ -18,3 +18,10 @@ RUN gem install --no-document --clear-sources --source https://rubygems.org pg:1
 COPY post_replay_store/postgres_store.rb /demo/post_replay_store/
 USER nobody
 CMD ["ruby", "check_post.rb"]
+
+FROM post AS a2a
+USER root
+RUN gem install --no-document --clear-sources --source https://rubygems.org \
+    activejob:8.1.4.1 agent2agent:2.0.0 regexp_parser:2.13.1 a2a-rails:0.5.1
+USER nobody
+CMD ["ruby", "check_a2a.rb"]

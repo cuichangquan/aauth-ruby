@@ -85,6 +85,8 @@ jobs:
         run: docker compose -f examples/rails/compose.yml run --build --rm demo
       - name: Verify Rails POST across two workers and PostgreSQL
         run: docker compose -f examples/rails/post.yml run --build --rm post
+      - name: Exercise the signed A2A Task lifecycle
+        run: docker compose -f examples/rails/post.yml run --build --rm a2a
       - name: Dispose of the isolated test database
         if: always()
         run: docker compose -f examples/rails/post.yml down -v

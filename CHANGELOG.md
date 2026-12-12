@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a local signed A2A Task example using the published a2a-rails Gem.
 - Show Rails POST verification with a shared PostgreSQL replay store.
 - Add a repository example of a signed HTTPS GET to a Rails API using the published Gem.
 

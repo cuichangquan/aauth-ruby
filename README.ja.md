@@ -40,6 +40,8 @@ HTTPステータスを返すアプリ処理を同じプロセス内で検証し�
 [価格照会のRailsサンプル](https://github.com/cuichangquan/aauth-ruby/tree/main/examples/rails)では、
 署名付きGETをローカルHTTPSで受け取り、Rails側で閲覧権限を確認します。
 POSTの例では、PostgreSQLを共有する2つのプロセスで同じ署名付きリクエストを1回だけ受理します。
+[A2A連携例](https://github.com/cuichangquan/aauth-ruby/tree/main/examples/rails#signed-a2a-task)では、
+お茶の数量を聞き返してから同じTaskで価格を返します。
 Docker Composeで実行でき、Gem本体にRails依存はありません。
 
 ## 署名を生成する

@@ -22,8 +22,10 @@ See the [compatibility decision](docs/V0_3_1_COMPATIBILITY.md).
 The [adoption design](https://github.com/cuichangquan/aauth-ruby/pull/18)
 has a [Rails GET example](https://github.com/cuichangquan/aauth-ruby/pull/21) and
 a [shared-store POST example](examples/rails/README.md#optional-post-with-postgresql).
-Verify POST in CI before A2A. Live issuer validation and the GET error migration
-each require a separate decision.
+The [POST integration](https://github.com/cuichangquan/aauth-ruby/pull/22) precedes
+the [local A2A example](examples/rails/README.md#signed-a2a-task). Review local
+results before selecting a release. Live issuer validation and the GET
+error migration each require a separate decision.
 
 ## Completed P0 gate
 

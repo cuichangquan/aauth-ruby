@@ -35,6 +35,10 @@ services:
     tmpfs:
       - /tmp:mode=1777
     networks: [isolated]
+  a2a:
+    extends: post
+    build:
+      target: a2a
 networks:
   isolated:
     internal: true
