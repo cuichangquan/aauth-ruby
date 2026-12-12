@@ -1,0 +1,71 @@
+name: Verify public aauth 0.4.0 and publish GitHub release
+on:
+  push:
+    branches: ['release/verify-public-v0.4.0-35b36dd']
+permissions: {}
+jobs:
+  verify:
+    if: github.repository == 'cuichangquan/aauth-ruby' && github.event.before == '35b36dd03c6048b4c6632b36d7ca035ec7af86c5'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 35b36dd03c6048b4c6632b36d7ca035ec7af86c5
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        with:
+          ruby-version: "3.4.13"
+      - name: Verify RubyGems bytes and run the installed examples on both Rubies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '35b36dd03c6048b4c6632b36d7ca035ec7af86c5'
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' https://rubygems.org/downloads/aauth-0.4.0.gem -o "$RUNNER_TEMP/aauth-0.4.0.gem"
+          sha256sum "$RUNNER_TEMP/aauth-0.4.0.gem"
+          sh script/verify_archive.sh "$RUNNER_TEMP/aauth-0.4.0.gem" 0.4.0 a2ab9672e6cbaa7bee10e44324d77590d7320768870e7a4fa479d6f9c8993436
+  release:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Create only v0.4.0 on the verified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: cuichangquan/aauth-ruby
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/cuichangquan/aauth-ruby/git/matching-refs/tags/v0.4.0 --jq length)" = 0
+          test "$(gh api repos/cuichangquan/aauth-ruby/releases/latest --jq .tag_name)" = v0.3.1
+          cat > "$RUNNER_TEMP/release.md" <<'NOTES'
+          ## Run a signed Rails request from the installed Gem
+          
+          The [aauth 0.4.0 Gem](https://rubygems.org/gems/aauth/versions/0.4.0) includes three local Docker Compose examples. No repository checkout is needed.
+          
+          ```sh
+          gem install aauth -v 0.4.0
+          root="$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.4.0").full_gem_path')"
+          AAUTH_RAILS_VERSION=0.4.0 sh "$root/examples/rails/run.sh"
+          ```
+          
+          Keep the version override when using the installed demo. Its Dockerfile was built before publication and defaults to 0.3.1.
+          
+          - [Rails GET](https://github.com/cuichangquan/aauth-ruby/pull/21) verifies the signed request target and leaves quote access to the controller.
+          - [JSON POST](https://github.com/cuichangquan/aauth-ruby/pull/22) shares a PostgreSQL replay store across two workers. Only one handles a repeated signed request.
+          - [A2A](https://github.com/cuichangquan/aauth-ruby/pull/23) continues a Task and retrieves the same 1,500 JPY quote. A second principal cannot retrieve it.
+          
+          The core keeps its existing runtime dependencies, API and GET/POST error fields. These examples use synthetic issuers and in-process Task state. No payment, live issuer validation or general protocol conformance is claimed.
+          
+          ## Verification
+          
+          - [Source commit](https://github.com/cuichangquan/aauth-ruby/commit/35b36dd03c6048b4c6632b36d7ca035ec7af86c5) · [CI](https://github.com/cuichangquan/aauth-ruby/actions/runs/48919144136) · [Python and Go interop](https://github.com/cuichangquan/aauth-ruby/actions/runs/48919144120)
+          - [Candidate](https://github.com/cuichangquan/aauth-ruby/actions/runs/48919144185) and [RubyGems download](https://github.com/cuichangquan/aauth-ruby/actions/runs/${{ github.run_id }}) matched. Both Ruby 3.4.13 and 4.0.10 passed the five GET, four POST and four HTTPS checks plus the three packaged Rails examples.
+          - SHA-256 `a2ab9672e6cbaa7bee10e44324d77590d7320768870e7a4fa479d6f9c8993436`
+          
+          [Changes since v0.3.1](https://github.com/cuichangquan/aauth-ruby/compare/v0.3.1...v0.4.0)
+          NOTES
+          gh release create v0.4.0 --target 35b36dd03c6048b4c6632b36d7ca035ec7af86c5 --title 'AAuth Ruby v0.4.0' --notes-file "$RUNNER_TEMP/release.md" --latest
+          test "$(gh api repos/cuichangquan/aauth-ruby/git/ref/tags/v0.4.0 --jq .object.sha)" = '35b36dd03c6048b4c6632b36d7ca035ec7af86c5'
