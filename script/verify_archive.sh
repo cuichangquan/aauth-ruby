@@ -11,7 +11,7 @@ cp "$1" "$scratch/aauth.gem"
 export AAUTH_RAILS_VERSION="$2" AAUTH_ARCHIVE_SHA256="$3"
 cd "$scratch"
 test "$(sha256sum aauth.gem | cut -d ' ' -f 1)" = "$AAUTH_ARCHIVE_SHA256"
-ruby -rrubygems/package -e '
+ruby -rfileutils -rrubygems/package -e '
   package = Gem::Package.new("aauth.gem")
   package.verify
   abort "unexpected package" unless package.spec.name == "aauth" && package.spec.version.to_s == ARGV.fetch(0)
