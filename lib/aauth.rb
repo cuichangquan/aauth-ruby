@@ -2,3 +2,4 @@
 
 require_relative "aauth/version"
 require_relative "aauth/verifier"
+require_relative "aauth/signer"
