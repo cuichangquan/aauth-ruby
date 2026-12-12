@@ -20,6 +20,9 @@ host Ruby is needed. The disposable container has no external network.
 | Unsigned request or wrong fixture provider key | 401 before Rails |
 | POST to the GET-only example | 405 before Rails |
 
+The build also checks duplicate fields before normalization. A separate
+endpoint check simulates an unavailable discovery service and expects 503.
+
 ## Follow a request
 
 1. [The client](check_get.rb) uses fresh synthetic credentials with

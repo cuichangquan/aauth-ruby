@@ -38,5 +38,15 @@ serve(endpoint, "rails-get") do |port, cert|
   post = send_signed(buyer, port, cert, method: "POST", target: path, body: "{}")
   raise "GET-only route" unless post.code == "405"
   raise "unverified dispatch" unless dispatches == 4
-  puts "PASS HTTPS 401, 401, 405: challenge, unknown signing key and POST stop before Rails"
+  outage = AAuth::Verifier.new(
+    trusted_issuers: [SignedRequestsDemo::ISSUER],
+    transport: ->(_url) { raise AAuth::IssuerKeys::Unavailable }
+  )
+  request = buyer.sign_request(method: "GET", target: path)
+  frame = { "method" => "GET", "target" => path, "body" => "",
+            "headers" => request.headers.merge("host" => request.authority) }
+  failure = QuoteEndpoint.new(outage, app: app).call(frame)
+  raise "key lookup failure" unless failure[:status] == 503 && dispatches == 4
+  puts "PASS endpoint 503: synthetic discovery outage stops before Rails"
+  puts "PASS HTTPS 401, 401, 405: challenge, wrong provider signature and POST stop before Rails"
 end

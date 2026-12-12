@@ -7,6 +7,7 @@ RUN gem install --no-document --clear-sources --source https://rubygems.org \
     aauth:0.3.1 railties:8.1.4.1 rack:3.2.7
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY signed_requests/run.rb signed_requests/ingress.cjs /demo/signed_requests/
-COPY rails/*.rb ./
+COPY rails/*.rb rails/check_fields.cjs ./
 USER nobody
+RUN node check_fields.cjs
 CMD ["ruby", "check_get.rb"]
