@@ -79,6 +79,6 @@ docker compose -f examples/signed_requests/compose.yml run --build --rm demo
 
 The isolated demo builds and installs the candidate Gem, then uses local test
 credentials and a loopback TLS endpoint through a byte-transparent TCP relay.
-It checks GET and POST success, unsigned challenge, and a signed POST denied
+It checks GET and POST success, unsigned challenge, and a signed GET denied
 by application policy. Nothing is published, and no real issuer or service is
 contacted at runtime. See the [demo details](../examples/signed_requests/README.md).

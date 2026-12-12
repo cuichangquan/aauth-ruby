@@ -14,7 +14,7 @@ Gem::Specification.new do |spec|
   spec.required_rubygems_version = ">= 3.5.3"
   spec.files = Dir.glob("lib/**/*.rb").sort + %w[
     README.md README.ja.md LICENSE CHANGELOG.md docs/POST_INTEGRATION.md docs/SIGNING.md
-    examples/price_lookup/demo.rb examples/post_wire/demo.rb
+    examples/price_lookup/demo.rb examples/post_wire/demo.rb examples/signed_requests/README.md
     examples/post_wire/fixtures/python_post.json examples/post_wire/fixtures/go_post.json
     examples/post_wire/fixtures/python_sdk_post.json examples/post_wire/fixtures/go_sdk_post.json
   ]
