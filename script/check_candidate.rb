@@ -17,7 +17,12 @@ Dir.mktmpdir("aauth-package-check") do |dir|
   read = ->(relative) { File.read(File.join(dir, relative), encoding: "UTF-8") }
   %w[examples/rails/run.sh examples/rails/check_get.rb examples/rails/check_post.rb
      examples/rails/check_a2a.rb examples/signed_requests/run.rb
-     examples/signed_requests/ingress.cjs examples/post_replay_store/postgres_store.rb].each do |path|
+     examples/signed_requests/ingress.cjs examples/post_replay_store/postgres_store.rb
+     docs/RESOURCE_MANAGED_ACCESS.md docs/V0_5_0_RESOURCE_MANAGED_ACCESS.md
+     examples/resource_managed_rails/Dockerfile examples/resource_managed_rails/Dockerfile.dockerignore
+     examples/resource_managed_rails/README.md examples/resource_managed_rails/application.rb
+     examples/resource_managed_rails/check.rb examples/resource_managed_rails/check_state.rb
+     examples/resource_managed_rails/ingress.cjs examples/resource_managed_rails/state.rb].each do |path|
     abort "packaged example mismatch: #{path}" unless read.call(path) == File.read(path, encoding: "UTF-8")
   end
   version_source = read.call("lib/aauth/version.rb")

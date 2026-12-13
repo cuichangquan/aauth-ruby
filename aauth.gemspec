@@ -6,14 +6,15 @@ Gem::Specification.new do |spec|
   spec.name = "aauth"
   spec.version = AAuth::VERSION
   spec.authors = ["ChangQuan Cui"]
-  spec.summary = "Sign and verify AAuth agent identity requests in Ruby"
-  spec.description = "An independent, draft-00 Agent Identity Access signer and verifier for bodyless HTTPS GET and opt-in JSON POST with Ed25519."
+  spec.summary = "Sign and verify AAuth agent requests in Ruby"
+  spec.description = "An independent Ruby SDK for Ed25519 Agent Identity and Resource-Managed Access profiles under AAuth draft 00."
   spec.homepage = "https://github.com/cuichangquan/aauth-ruby"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.4", "< 4.1"
   spec.required_rubygems_version = ">= 3.5.3"
   spec.files = Dir.glob("lib/**/*.rb").sort + %w[
     README.md README.ja.md LICENSE CHANGELOG.md docs/POST_INTEGRATION.md docs/SIGNING.md
+    docs/RESOURCE_MANAGED_ACCESS.md docs/V0_5_0_RESOURCE_MANAGED_ACCESS.md
     examples/price_lookup/demo.rb examples/post_wire/demo.rb examples/signed_requests/README.md
     examples/signed_requests/run.rb examples/signed_requests/ingress.cjs
     examples/post_replay_store/postgres_store.rb
@@ -22,6 +23,10 @@ Gem::Specification.new do |spec|
     examples/rails/application.rb examples/rails/database.rb examples/rails/fixture.rb
     examples/rails/endpoint.rb examples/rails/post_endpoint.rb examples/rails/task_endpoint.rb
     examples/rails/check_get.rb examples/rails/check_post.rb examples/rails/check_a2a.rb
+    examples/resource_managed_rails/Dockerfile examples/resource_managed_rails/Dockerfile.dockerignore
+    examples/resource_managed_rails/README.md examples/resource_managed_rails/application.rb
+    examples/resource_managed_rails/check.rb examples/resource_managed_rails/check_state.rb
+    examples/resource_managed_rails/ingress.cjs examples/resource_managed_rails/state.rb
     examples/post_wire/fixtures/python_post.json examples/post_wire/fixtures/go_post.json
     examples/post_wire/fixtures/python_sdk_post.json examples/post_wire/fixtures/go_sdk_post.json
   ]

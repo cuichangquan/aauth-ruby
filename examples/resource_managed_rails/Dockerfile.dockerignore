@@ -1,0 +1,7 @@
+**
+!aauth.gem
+!signed_requests
+!signed_requests/run.rb
+!resource_managed_rails
+!resource_managed_rails/*.rb
+!resource_managed_rails/ingress.cjs

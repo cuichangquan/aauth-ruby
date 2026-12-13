@@ -6,8 +6,17 @@ An independent Ruby SDK for receiving signed agent requests under
 [Agent Auth (AAuth)](https://openid.net/wg/aauth/). It verifies the agent's identity.
 **Your application decides what that identity may do.**
 
-**Release status:** v0.4.0 is published on RubyGems. The repository Docker
-examples and the Gemfile snippet use this verified release.
+**Release status:** v0.5.0 is a release candidate, not published. v0.4.0 remains the
+verified RubyGems release and the existing examples' public pin.
+
+## Resource-Managed Access (v0.5.0 candidate)
+
+The Resource can check its own policy or ask an authenticated user to approve a
+specific operation. The Agent uses the opaque session on later signed requests;
+the session alone is never a bearer credential. Try the [Rails HTTPS order
+demo](examples/resource_managed_rails/README.md) or read the [integration guide](docs/RESOURCE_MANAGED_ACCESS.md).
+See the [scope and threat model](docs/V0_5_0_RESOURCE_MANAGED_ACCESS.md) and
+[independent Go interop](research/resource_managed_wire/README.md).
 
 ## Try it with Docker
 

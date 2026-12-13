@@ -6,8 +6,17 @@
 RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元を確認し、
 操作を許可するかはアプリが判断します。**
 
-**公開状況：** v0.4.0をRubyGemsで公開しました。リポジトリのDockerサンプルと
-Gemfileの例は、配布ファイルを照合済みのv0.4.0を使用します。
+**公開状況：** v0.5.0は未公開の候補版です。RubyGemsの公開版と既存サンプルの
+公開版指定は、配布物を照合済みのv0.4.0のままです。
+
+## Resource-Managed Access（v0.5.0候補版）
+
+Resource側のポリシーで許可するか、ログイン済みの利用者に操作の承認を求めます。
+発行されたセッションは、Agentが同じ鍵で署名した後続リクエストでのみ使えます。
+[RailsのHTTPS注文参照デモ](examples/resource_managed_rails/README.md)と
+[組み込み手順](docs/RESOURCE_MANAGED_ACCESS.md)を参照してください。
+[仕様の対応範囲と安全性の設計](docs/V0_5_0_RESOURCE_MANAGED_ACCESS.md)、
+[Goとの独立した相互運用手順](research/resource_managed_wire/README.md)も掲載しています。
 
 ## Dockerで試す
 
