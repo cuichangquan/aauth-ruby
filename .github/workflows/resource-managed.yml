@@ -11,50 +11,61 @@ permissions:
 
 jobs:
   installed:
-    # This workflow arrives with the v0.5.0 candidate, never publishes a Gem.
-    name: Candidate archive, Rails HTTPS and Sidecat Go (Ruby ${{ matrix.ruby }})
+    name: One candidate archive, Rails HTTPS and Sidecat Go on Ruby 3.4 and 4.0
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        ruby: ["3.4.13", "4.0.10"]
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
-          ruby-version: ${{ matrix.ruby }}
-      - name: Verify exactly one built and installed Gem in both Docker scenarios
+          ruby-version: "3.4.13"
+      - name: Build once and verify the same candidate in every Docker scenario
         shell: bash
-        env:
-          RUBY_VERSION: ${{ matrix.ruby }}
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
+          out="$RUNNER_TEMP/aauth-rma-archive"
+          mkdir -p "$out"
           version="$(ruby -Ilib -raauth/version -e 'puts AAuth::VERSION')"
           export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
-          archive="$work/aauth.gem"
+          archive="$out/aauth-$version.gem"
           gem build --strict aauth.gemspec --output "$archive"
-          sha256sum "$archive"
           if [ "$version" = 0.5.0 ] && grep -Fqx '## 0.5.0 (unreleased)' CHANGELOG.md; then
             ruby script/check_candidate.rb "$archive" "$version" 0.4.0
           fi
           digest="$(sha256sum "$archive" | cut -d' ' -f1)"
+          printf '%s  aauth-%s.gem\n' "$digest" "$version" | tee "$out/SHA256SUMS"
+          git rev-parse HEAD | tee "$out/COMMIT"
           mkdir "$work/rails" "$work/interop"
           cp -R examples/resource_managed_rails "$work/rails/resource_managed_rails"
           mkdir "$work/rails/signed_requests"
           cp examples/signed_requests/run.rb "$work/rails/signed_requests/"
           cp "$archive" "$work/rails/aauth.gem"
-          docker build --build-arg RUBY_VERSION="$RUBY_VERSION" --build-arg AAUTH_EXPECTED_VERSION="$version" \
-            --build-arg AAUTH_ARCHIVE_SHA256="$digest" -f "$work/rails/resource_managed_rails/Dockerfile" \
-            -t "aauth-rma-rails:$RUBY_VERSION" "$work/rails"
-          docker run --rm --network none "aauth-rma-rails:$RUBY_VERSION" ruby check_state.rb
-          docker run --rm --network none "aauth-rma-rails:$RUBY_VERSION"
           cp -R research/resource_managed_wire/. "$work/interop/"
           cp "$archive" "$work/interop/aauth.gem"
-          docker build --build-arg RUBY_VERSION="$RUBY_VERSION" --build-arg AAUTH_EXPECTED_VERSION="$version" \
-            --build-arg AAUTH_ARCHIVE_SHA256="$digest" -t "aauth-rma-go:$RUBY_VERSION" "$work/interop"
-          docker run --rm --network none "aauth-rma-go:$RUBY_VERSION"
+          for runtime in 3.4.13 4.0.10; do
+            docker build --build-arg RUBY_VERSION="$runtime" --build-arg AAUTH_EXPECTED_VERSION="$version" \
+              --build-arg AAUTH_ARCHIVE_SHA256="$digest" -f "$work/rails/resource_managed_rails/Dockerfile" \
+              -t "aauth-rma-rails:$runtime" "$work/rails"
+            docker run --rm --network none --read-only --tmpfs /tmp:mode=1777 "aauth-rma-rails:$runtime" ruby check_state.rb
+            docker run --rm --network none --read-only --tmpfs /tmp:mode=1777 "aauth-rma-rails:$runtime"
+            docker build --build-arg RUBY_VERSION="$runtime" --build-arg AAUTH_EXPECTED_VERSION="$version" \
+              --build-arg AAUTH_ARCHIVE_SHA256="$digest" -t "aauth-rma-go:$runtime" "$work/interop"
+            docker run --rm --network none "aauth-rma-go:$runtime"
+          done
+          {
+            echo "Verified aauth $version on Ruby 3.4.13 and 4.0.10"
+            echo "Source commit: $(cat "$out/COMMIT")"
+            echo "SHA-256: $digest"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain verified bytes (not published)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aauth-resource-managed-archive
+          path: ${{ runner.temp }}/aauth-rma-archive/*
+          if-no-files-found: error
+          retention-days: 14

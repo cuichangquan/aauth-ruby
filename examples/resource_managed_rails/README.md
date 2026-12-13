@@ -8,22 +8,32 @@ allowed order, replaces its session token, refuses a different order, and
 demonstrates explicit no-interaction policy and user denial. The original
 request is never automatically resent by the SDK.
 
-From a repository checkout, build an exact Gem archive and run the script:
+From the root of a repository checkout with Ruby and Docker available,
+stage the candidate in a temporary build context:
 
 ```sh
-gem build aauth.gemspec --output examples/aauth.gem
-SHA=$(openssl dgst -sha256 -r examples/aauth.gem | cut -d ' ' -f 1)
-docker build --file examples/resource_managed_rails/Dockerfile \
-  --build-arg AAUTH_ARCHIVE_SHA256="$SHA" -t aauth-rma-demo examples
-docker run --rm --network none --read-only --tmpfs /tmp:mode=1777 aauth-rma-demo
-rm examples/aauth.gem
+(
+  set -eu
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  cp -R examples/resource_managed_rails "$work/"
+  mkdir "$work/signed_requests"
+  cp examples/signed_requests/run.rb "$work/signed_requests/"
+  gem build --strict aauth.gemspec --output "$work/aauth.gem"
+  SHA=$(openssl dgst -sha256 -r "$work/aauth.gem" | cut -d ' ' -f 1)
+  docker build --file "$work/resource_managed_rails/Dockerfile" \
+    --build-arg AAUTH_ARCHIVE_SHA256="$SHA" -t aauth-rma-demo "$work"
+  docker run --rm --network none --read-only --tmpfs /tmp:mode=1777 aauth-rma-demo
+)
 ```
 
 For Ruby 4.0 use `--build-arg RUBY_VERSION=4.0.10`; default is 3.4.13. If
-you have an approved candidate archive, copy it as `examples/aauth.gem` and
-use its independently recorded SHA-256 instead of rebuilding. To build from
-the extracted Gem examples rather than a checkout, use that directory as the
-`examples` build context, stage the candidate there, and pass the same hash.
+you have an approved candidate, copy that archive as `$work/aauth.gem`
+instead of rebuilding, and supply its independently recorded SHA-256. To
+build from extracted Gem examples rather than a checkout, copy the two
+example folders from that archive. Docker fetches build-time dependencies;
+the runtime is offline. The checksum pins the candidate archive, not a
+fully locked Rails dependency tree.
 
 `check.rb` automates the browser-equivalent TLS requests to show all flows
 without launching a browser or exposing a port. The ephemeral Agent Provider,
