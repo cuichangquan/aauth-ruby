@@ -21,12 +21,13 @@ Agent Identity GET, not hosted Resource-Managed Access or hosted POST.
 
 ## Next action
 
-Design Person Identity Access against the official draft. First pin the Person
-Token trust model, explicit audience and Agent-key binding, PS discovery and the
-signed receiver profile. Prepare an independent deterministic fixture and review
-the plan before implementation. Preserve
-[GET error compatibility](docs/V0_3_1_COMPATIBILITY.md); do not couple Person
-Identity to Resource-managed sessions.
+Review the [v0.6.0 Person Identity design](docs/V0_6_0_PERSON_IDENTITY_ACCESS.md)
+and [independent wire fixtures](research/person_identity_wire/README.md).
+Once this design is approved, start with role-scoped PS discovery and validation
+of Person Token issuer, audience, lifetime and signing-key binding. Next add
+the opt-in Resource verifier, then Agent acquisition/signing and the Rails
+demo. Keep Agent Identity and Resource-managed session APIs independent.
+This design change does not authorize SDK implementation or release.
 
 ## Completed P0 gate
 
@@ -50,7 +51,7 @@ Identity to Resource-managed sessions.
 | v0.3.1 | Patch | Packaged guidance, response contracts and installed-Gem interoperability checks | Released and verified |
 | v0.4.0 | P2 | Packaged Rails GET, shared-store POST and local A2A examples | Released and verified |
 | v0.5.0 | P3 | Resource-Managed Access | Released and verified |
-| v0.6.0 | P3 | Person Identity Access | Planned |
+| v0.6.0 | P3 | Person Identity Access | Design and fixtures prepared; implementation not started |
 | v0.7.0 | P3 | PS Authorization | Planned |
 | v0.8.0+ | P3 | Federated Authorization and relevant extensions | Planned |
 | v1.0.0 | — | Stable API after specification maturity and demonstrated interoperability | Future |
