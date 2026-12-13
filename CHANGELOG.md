@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 (unreleased)
+## 0.6.0 (2026-12-13)
 
 - Add opt-in Person Identity Access for Ed25519 signed HTTPS GET and JSON POST.
 - Add explicit Agent acquisition, deferred polling and Resource-bound request
