@@ -7,6 +7,7 @@ require "securerandom"
 require_relative "issuer_keys"
 require_relative "request_policy"
 require_relative "post_admission"
+require_relative "resource_managed/credentials"
 
 module AAuth
   # Creates a signed snapshot. It neither sends requests nor authenticates tokens.
@@ -70,6 +71,23 @@ module AAuth
     end
 
     def sign_request(method:, target:, body: nil)
+      sign_snapshot(method:, target:, body:, resource: false)
+    end
+
+    # Creates an exact-wire HTTPS snapshot; never sends or automatically retries.
+    def sign_resource_request(method:, target:, session_token: nil, body: nil, interaction: false)
+      reject(:invalid_capability) unless interaction.equal?(true) || interaction.equal?(false)
+      if !session_token.nil?
+        session_token = ResourceManaged::Credentials.token(session_token) || reject(:invalid_session)
+      end
+      reject(:session_required) if method == "POST" && session_token.nil?
+
+      sign_snapshot(method:, target:, body:, resource: true, session_token:, interaction:)
+    end
+
+    private
+
+    def sign_snapshot(method:, target:, body:, resource:, session_token: nil, interaction: false)
       reject(:unsupported_method) unless method.instance_of?(String) && method.bytesize <= 4
       method = method.b.freeze
       reject(:unsupported_method) unless %w[GET POST].include?(method)
@@ -81,10 +99,16 @@ module AAuth
       path, separator, query = target.partition("?")
       profile = method == "GET" ? RequestPolicy.get_components(query_present: !separator.empty?) :
         RequestPolicy.post_components(query_present: !separator.empty?)
+      if resource
+        profile = RequestPolicy.resource_components(method:, query_present: !separator.empty?,
+                                                    session: !session_token.nil?, capabilities: interaction)
+      end
       components = profile.first
       created = epoch_seconds
       check_token_time(created)
       headers = {"signature-key" => @signature_key}
+      headers["authorization"] = "AAuth #{session_token}".freeze if session_token
+      headers["aauth-capabilities"] = "interaction" if interaction
       if body
         headers["content-type"] = TYPE
         headers["content-digest"] = "sha-256=:#{Base64.strict_encode64(OpenSSL::Digest::SHA256.digest(body))}:".freeze
@@ -101,6 +125,8 @@ module AAuth
       reject(:invalid_clock) unless (finished - created).between?(0, 60)
       SignedRequest.send(:new, method: method, authority: @authority, target: target, headers: headers.freeze, body: body)
     end
+
+    public
 
     def inspect = "#<#{self.class} [redacted]>"
     alias_method :to_s, :inspect

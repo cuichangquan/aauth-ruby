@@ -10,6 +10,7 @@ require_relative "post_admission"
 require_relative "post_replay_gate"
 require_relative "post_profile"
 require_relative "post_result"
+require_relative "resource_managed/verification"
 
 module AAuth
   Result = Data.define(:issuer, :agent_id, :error, :response_headers) do
@@ -18,6 +19,8 @@ module AAuth
 
   # Verifies a deliberately narrow HTTPS Agent Identity Access request profile.
   class Verifier
+    include ResourceManaged.const_get(:Verification, false)
+
     CREDENTIAL_FIELDS = %w[signature-key signature-input signature].freeze
     COMPONENTS = RequestPolicy::CORE
     B64URL = /\A[A-Za-z0-9_-]+\z/
@@ -45,9 +48,9 @@ module AAuth
     # The public API must not return this object or its body before replay checks.
     class PostProof
       attr_reader :issuer, :agent_id, :snapshot, :body_digest, :confirmation_thumbprint,
-                  :signature_params, :token_expires, :token_not_before
+                  :signature_params, :token_expires, :token_not_before, :token_id
 
-      def initialize(issuer:, agent_id:, snapshot:, body_digest:, key:, params:, token_expires:, token_not_before:)
+      def initialize(issuer:, agent_id:, snapshot:, body_digest:, key:, params:, token_expires:, token_not_before:, token_id:)
         @issuer = issuer
         @agent_id = agent_id
         @snapshot = snapshot
@@ -57,11 +60,8 @@ module AAuth
         end.freeze
         @token_expires = token_expires
         @token_not_before = token_not_before
-        # RFC 7638 / RFC 8037: use only crv, kty, x from the verified key.
-        raw_key = OpenSSL::ASN1.decode(key.public_to_der).value.fetch(1).value
-        x = Base64.urlsafe_encode64(raw_key, padding: false)
-        canonical = JSON.generate("crv" => "Ed25519", "kty" => "OKP", "x" => x)
-        @confirmation_thumbprint = OpenSSL::Digest::SHA256.digest(canonical).freeze
+        @token_id = token_id
+        @confirmation_thumbprint = Verifier.send(:confirmation_thumbprint, key)
         freeze
       end
 
@@ -160,11 +160,22 @@ module AAuth
 
     private
 
+    # RFC 7638 / RFC 8037: use only crv, kty, x from the verified key.
+    def self.confirmation_thumbprint(key)
+      raw_key = OpenSSL::ASN1.decode(key.public_to_der).value.fetch(1).value
+      x = Base64.urlsafe_encode64(raw_key, padding: false)
+      OpenSSL::Digest::SHA256.digest(JSON.generate("crv" => "Ed25519", "kty" => "OKP", "x" => x)).freeze
+    end
+    private_class_method :confirmation_thumbprint
+
+    def confirmation_thumbprint(key) = Verifier.send(:confirmation_thumbprint, key)
+    def resource_post_proof?(proof) = proof.is_a?(PostProof)
+
     # Not a public entry point: proof must be followed by a shared replay claim
     # and final freshness check before a public POST result can be constructed.
-    def verify_post_proof(method:, authority:, target:, headers:, body:, max_body_bytes: PostAdmission::DEFAULT_MAX_BODY_BYTES)
+    def verify_post_proof(method:, authority:, target:, headers:, body:, max_body_bytes: PostAdmission::DEFAULT_MAX_BODY_BYTES, resource: false)
       snapshot = PostAdmission.prepare(method: method, authority: authority, target: target, headers: headers,
-                                       body: body, max_body_bytes: max_body_bytes)
+                                       body: body, max_body_bytes: max_body_bytes, resource: resource)
       fields = snapshot.headers.slice(*CREDENTIAL_FIELDS)
       if fields.empty?
         return failure(:unsupported_media_type) unless snapshot.headers.key?("content-type")
@@ -174,14 +185,23 @@ module AAuth
       path, _, query = snapshot.target.partition("?")
       body_integrity = nil
       check_body = -> { body_integrity = snapshot.check_body_integrity }
-      issuer, subject, key, params, token_expires, token_not_before =
-        verify_signed_request(fields, snapshot.required_components, snapshot.allowed_components,
-                              pre_key_lookup: check_body, include_replay_inputs: true) do
-        signature_values("POST", snapshot.authority, path, query, fields).merge(body_integrity.component_values)
+      required, allowed = if resource
+        RequestPolicy.resource_components(method: "POST", query_present: snapshot.target.include?("?"),
+                                          session: true, capabilities: snapshot.headers.key?("aauth-capabilities"))
+      else
+        [snapshot.required_components, snapshot.allowed_components]
+      end
+      issuer, subject, key, params, token_expires, token_not_before, token_id =
+        verify_signed_request(fields, required, allowed,
+                              pre_key_lookup: check_body, include_replay_inputs: true, resource: resource) do
+        values = signature_values("POST", snapshot.authority, path, query, fields).merge(body_integrity.component_values)
+        resource ? values.merge(resource_signature_values(snapshot.headers)) : values
       end
       PostProof.new(issuer: issuer, agent_id: subject, snapshot: snapshot, body_digest: body_integrity.digest,
-                    key: key, params: params, token_expires: token_expires, token_not_before: token_not_before)
+                    key: key, params: params, token_expires: token_expires, token_not_before: token_not_before, token_id: token_id)
     rescue Rejection => error
+      return failure(:key_unavailable) if resource && error.code == :key_unavailable
+
       post_error_result(error)
     rescue PostAdmission::Rejection => error
       failure(error.code)
@@ -228,7 +248,7 @@ module AAuth
        "@query" => "?#{query}", "signature-key" => fields.fetch("signature-key").strip}
     end
 
-    def verify_signed_request(fields, required, allowed, pre_key_lookup: nil, include_replay_inputs: false)
+    def verify_signed_request(fields, required, allowed, pre_key_lookup: nil, include_replay_inputs: false, resource: false)
       input, signature, entry = decode_envelope(fields, required, allowed)
       check_time(input.params, now)
       reject(:unsupported_scheme) unless entry.value == "jwt"
@@ -250,9 +270,13 @@ module AAuth
       final_time = now
       check_token_time(expires, not_before, final_time)
       check_time(input.params, final_time)
-      reject(:revoked_jwt) if @revoked&.call(issuer.freeze, jti.freeze)
+      if resource
+        resource_check_revocation(issuer.freeze, jti.freeze)
+      else
+        reject(:revoked_jwt) if @revoked&.call(issuer.freeze, jti.freeze)
+      end
       identity = [issuer.freeze, subject.freeze]
-      include_replay_inputs ? identity + [key, input.params, expires, not_before] : identity
+      include_replay_inputs ? identity + [key, input.params, expires, not_before, jti.freeze] : identity
     end
 
     def normalize_authority(value)
