@@ -19,6 +19,7 @@ module AAuth
     FIELD_LIMITS = PROOF_FIELDS.to_h { |name| [name, MAX_PROOF_FIELD] }
                               .merge(RequestPolicy::POST_FIELDS.to_h { |name| [name, MAX_BODY_FIELD] })
                               .merge("content-encoding" => MAX_BODY_FIELD, "trailer" => MAX_BODY_FIELD).freeze
+    RESOURCE_FIELDS = FIELD_LIMITS.merge("authorization" => 4128, "aauth-capabilities" => 1024).freeze
     HTTP_FIELD_BYTES = /\A[\x09\x20-\x7e]*\z/n
     CONTENT_TYPE = /\A[ \t]*application\/json[ \t]*\z/in
 
@@ -60,7 +61,7 @@ module AAuth
       end
     end
 
-    def prepare(method:, authority:, target:, headers:, body:, max_body_bytes: DEFAULT_MAX_BODY_BYTES)
+    def prepare(method:, authority:, target:, headers:, body:, max_body_bytes: DEFAULT_MAX_BODY_BYTES, resource: false)
       validate_max_body_bytes!(max_body_bytes)
       reject(:unsupported_request) unless method.instance_of?(String) && method == "POST" &&
                                            authority.instance_of?(String) && target.instance_of?(String) &&
@@ -70,7 +71,7 @@ module AAuth
       reject(:unsupported_request) unless body.instance_of?(String) && !body.empty?
       reject(:payload_too_large) if body.bytesize > max_body_bytes
 
-      copied_fields = snapshot_fields(headers)
+      copied_fields = snapshot_fields(headers, limits: resource ? RESOURCE_FIELDS : FIELD_LIMITS)
       reject(:unsupported_media_type) if copied_fields.key?("content-encoding")
       reject(:invalid_input) if copied_fields.key?("trailer")
 
@@ -86,14 +87,14 @@ module AAuth
       Snapshot.new(authority: canonical_authority, target: copied_target, headers: copied_fields, body: copied_body)
     end
 
-    def snapshot_fields(headers)
+    def snapshot_fields(headers, limits: FIELD_LIMITS)
       reject(:invalid_input) unless headers.is_a?(Hash) && headers.size <= MAX_HEADERS
 
       headers.each_with_object({}) do |(name, value), fields|
         next unless name.instance_of?(String) && name.bytesize <= 32 && name.ascii_only?
 
         field = name.downcase
-        limit = FIELD_LIMITS[field]
+        limit = limits[field]
         next unless limit
 
         reject(:invalid_input) if fields.key?(field) || !value.instance_of?(String) || value.bytesize > limit

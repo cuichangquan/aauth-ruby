@@ -27,6 +27,16 @@ module AAuth
       [components, components]
     end
 
+    def resource_components(method:, query_present:, session:, capabilities:)
+      required, = method == "GET" ? get_components(query_present:) : post_components(query_present:)
+      # Bind presence as well as value; a capability cannot be inserted by ingress.
+      extension = []
+      extension << "authorization" if session
+      extension << "aauth-capabilities" if capabilities
+      components = (required + extension).freeze
+      [components, components]
+    end
+
     def bodyless_get?(method, body)
       method == "GET" && (body.nil? || body == "")
     end
