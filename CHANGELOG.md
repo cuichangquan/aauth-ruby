@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 (unreleased)
+
+- Add opt-in Resource-Managed Access. Bind Resource-issued sessions to signed
+  HTTPS GET and JSON POST requests while preserving the Agent Identity APIs.
+- Add structured requirements, bounded deferred response parsing, poll timing,
+  and single-use interaction-code helpers. Host applications own login,
+  consent, grant persistence, rotation and revocation.
+- Add an installed-Gem Rails approval demo with loopback HTTPS and a separate
+  bidirectional interoperability harness pinned to the Sidecat Go SDK.
+- No new SDK runtime dependencies. Person Server and hosted Resource-Managed
+  interoperation are not included.
+
 ## 0.4.0 (2026-12-12)
 
 - Add a local signed A2A Task example using the published a2a-rails Gem.

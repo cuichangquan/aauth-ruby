@@ -1,6 +1,6 @@
 # Development Roadmap
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 ## Goal
 
@@ -21,12 +21,17 @@ matched the approved SHA-256 and exercised the same Gem on Ruby 3.4.13 and 4.0.1
 
 ## Next action
 
-Scope Resource-Managed Access against the current upstream draft before
-changing the SDK. Preserve the [external interop baseline](research/external_040/README.md):
-live Sidecat issuance, stock discovery on Ruby 3.4 and 4.0, and hosted Rust/Go
-GET acceptance. Hosted POST remains unverified. Keep
-[GET error compatibility](docs/V0_3_1_COMPATIBILITY.md) until a separate
-migration is approved. No patch release is needed for these findings.
+Finish release-quality validation of the [v0.5.0 Resource-Managed Access
+profile](docs/V0_5_0_RESOURCE_MANAGED_ACCESS.md), then confirm the exact candidate
+archive before asking for maintainer approval. Keep v0.4.0 publicly pinned
+until actual publication. The [external v0.4.0 baseline](research/external_040/README.md)
+covers hosted Agent Identity GET, not hosted Resource-Managed Access or hosted POST.
+Preserve [GET error compatibility](docs/V0_3_1_COMPATIBILITY.md).
+
+After v0.5.0, the next feature study is Person Identity Access. Start with the
+Person Token trust and audience/key-binding model, the signed request profile,
+PS discovery, and a reproducible independent fixture; do not couple it to
+Resource sessions or ship it before independent review.
 
 ## Completed P0 gate
 
@@ -49,7 +54,7 @@ migration is approved. No patch release is needed for these findings.
 | v0.3.0 | P1 | Agent-side GET and JSON POST request signing | Released and verified |
 | v0.3.1 | Patch | Packaged guidance, response contracts and installed-Gem interoperability checks | Released and verified |
 | v0.4.0 | P2 | Packaged Rails GET, shared-store POST and local A2A examples | Released and verified |
-| v0.5.0 | P3 | Resource-Managed Access | Planned |
+| v0.5.0 | P3 | Resource-Managed Access | Candidate; validation and approval required |
 | v0.6.0 | P3 | Person Identity Access | Planned |
 | v0.7.0 | P3 | PS Authorization | Planned |
 | v0.8.0+ | P3 | Federated Authorization and relevant extensions | Planned |

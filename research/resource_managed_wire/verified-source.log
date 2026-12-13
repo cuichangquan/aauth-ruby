@@ -1,0 +1,10 @@
+go version go1.26.4 linux/amd64
+ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [x86_64-linux]
+AAuth 0.4.0
+PASS Go Agent → Ruby Resource: interaction, poll, protected GET, credential rotation and protected POST
+PASS Ruby Agent → Go Resource: interaction, poll, protected GET and POST
+go version go1.26.4 linux/amd64
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]
+AAuth 0.4.0
+PASS Go Agent → Ruby Resource: interaction, poll, protected GET, credential rotation and protected POST
+PASS Ruby Agent → Go Resource: interaction, poll, protected GET and POST
