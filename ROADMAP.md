@@ -10,25 +10,23 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Current baseline
 
-[v0.5.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.5.0) is
-[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.5.0).
-The distribution hash matches the reviewed main archive. Its [verification
-run](https://github.com/cuichangquan/aauth-ruby/actions/runs/49045175059)
-exercised Rails HTTPS approval and the independent Sidecat Go wire harness
-on Ruby 3.4.13 and 4.0.10. The core remains Rails-independent. The
-[external v0.4.0 baseline](research/external_040/README.md) covers hosted
-Agent Identity GET, not hosted Resource-Managed Access or hosted POST.
+[v0.6.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.6.0) is
+[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.6.0).
+The published bytes match the reviewed main built archive
+(`bddbfb2f903d3976a6c6dc44ef11bc2e369adb7e040902d8587508e8ab615087`).
+The [candidate archive verification](https://github.com/cuichangquan/aauth-ruby/actions/runs/49050179115)
+covers clean Docker installs, real loopback HTTPS and independent Sidecat Go
+GET/JSON POST on Ruby 3.4.13 and 4.0.10. Hosted Person Server interoperability
+is not claimed. v0.5.0 remains the [Resource-Managed Access baseline](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.5.0);
+the [external v0.4.0 result](research/external_040/README.md) covers hosted Agent Identity GET only.
 
 ## Next action
 
-Complete the [v0.6.0 Person Identity Access release gates](docs/PERSON_IDENTITY_ACCESS.md).
-Keep Agent Identity and Resource-managed session APIs independent and keep the
-public demos pinned to the verified v0.5.0 until RubyGems publication.
-
-After publication, start v0.7.0 design with explicit PS Authorization:
-Resource Token/PS trust and audience binding, Auth Token type and enforcement,
-authorized permission mapping, privacy, and revocation. Do not treat Person
-Identity as a grant and do not silently accept Auth Tokens on identity routes.
+Start v0.7.0 **PS Authorization Access** design. Pin Resource Token issuance,
+exact Resource/PS trust and audience, Person Token versus Auth Token boundaries,
+scope and local authorization mapping, revocation and privacy. Build an
+independent synthetic fixture and get design review before implementation.
+Do not treat Person Identity as a grant or admit Auth Tokens on identity routes.
 
 ## Completed P0 gate
 
@@ -52,7 +50,7 @@ Identity as a grant and do not silently accept Auth Tokens on identity routes.
 | v0.3.1 | Patch | Packaged guidance, response contracts and installed-Gem interoperability checks | Released and verified |
 | v0.4.0 | P2 | Packaged Rails GET, shared-store POST and local A2A examples | Released and verified |
 | v0.5.0 | P3 | Resource-Managed Access | Released and verified |
-| v0.6.0 | P3 | Person Identity Access | Candidate; publication pending |
+| v0.6.0 | P3 | Person Identity Access | Released and verified |
 | v0.7.0 | P3 | PS Authorization | Planned |
 | v0.8.0+ | P3 | Federated Authorization and relevant extensions | Planned |
 | v1.0.0 | — | Stable API after specification maturity and demonstrated interoperability | Future |
