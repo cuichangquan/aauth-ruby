@@ -64,7 +64,7 @@ module AAuth
       private_constant :Proof
 
       def initialize(resource_id:, trusted_person_servers:, revocation:, transport: nil,
-                     monotonic_clock: nil, clock: nil, fetch_budget: nil)
+                     monotonic_clock: nil, clock: nil, fetch_budget: nil, key_resolver: nil)
         unless IssuerKeys.valid_issuer?(resource_id) && revocation.respond_to?(:call) &&
                (clock.nil? || clock.respond_to?(:call))
           raise ArgumentError, "canonical resource_id, revocation callback and valid clock required"
@@ -74,7 +74,7 @@ module AAuth
         @clock = clock || -> { Time.now }
         @revocation = revocation
         @owner = Object.new.freeze
-        @discovery = Discovery.new(trusted_person_servers:, transport:, monotonic_clock:, fetch_budget:)
+        @discovery = key_resolver || Discovery.new(trusted_person_servers:, transport:, monotonic_clock:, fetch_budget:)
         # This separate exact allowlist is checked before any network I/O or key
         # handling. Discovery enforces its own equivalent trust boundary.
         @trusted = trusted_person_servers.map { |issuer| issuer.b.freeze }.uniq.freeze

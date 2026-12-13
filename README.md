@@ -6,8 +6,15 @@ An independent Ruby SDK for receiving signed agent requests under
 [Agent Auth (AAuth)](https://openid.net/wg/aauth/). It verifies the agent's identity.
 **Your application decides what that identity may do.**
 
-**Release status:** v0.5.0 is published on RubyGems. The repository examples now
-use this verified release.
+**Release status:** v0.6.0 is an unpublished candidate. v0.5.0 is still the
+public RubyGems pin for the existing examples and Gemfile below.
+
+## Person Identity Access (v0.6.0 candidate)
+
+Verify which person a trusted Person Server identifies to your API, then apply
+your own account and authorization policy. Use the [integration guide](docs/PERSON_IDENTITY_ACCESS.md)
+or the [Docker Rails member demo](examples/person_identity_rails/README.md).
+This is a new opt-in API, independent of Resource-Managed sessions.
 
 ## Resource-Managed Access
 

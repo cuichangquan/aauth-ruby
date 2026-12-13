@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+- Add opt-in Person Identity Access for Ed25519 signed HTTPS GET and JSON POST.
+- Add explicit Agent acquisition, deferred polling and Resource-bound request
+  signing. Keep authenticated directed identity separate from app authorization.
+- Add synthetic Rails HTTPS member-benefits and independent Sidecat Go wire
+  verification for the installed Gem. Preserve existing APIs and dependencies.
+- Does not include PS Authorization, federation, or a production Person Server.
+
 ## 0.5.0 (2026-12-13)
 
 - Add opt-in Resource-Managed Access. Bind Resource-issued sessions to signed

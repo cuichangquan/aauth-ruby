@@ -6,8 +6,16 @@
 RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元を確認し、
 操作を許可するかはアプリが判断します。**
 
-**公開状況：** v0.5.0をRubyGemsで公開しました。リポジトリのサンプルは
-配布ファイルを照合済みのv0.5.0を使用します。
+**公開状況：** v0.6.0は未公開のリリース候補です。既存サンプルと下記のGemfileは、
+公開済みのv0.5.0を使用します。
+
+## Person Identity Access（v0.6.0候補）
+
+信頼済みのPerson Serverが、このAPI向けに示した人物識別子を検証します。
+アカウントへの紐付けと操作の許可はアプリで判断してください。
+[導入ガイド](docs/PERSON_IDENTITY_ACCESS.md)と
+[DockerのRails会員特典デモ](examples/person_identity_rails/README.md)を参照してください。
+既存APIやResource-Managedセッションとは独立した、明示的に使う機能です。
 
 ## Resource-Managed Access
 

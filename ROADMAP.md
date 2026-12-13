@@ -21,13 +21,14 @@ Agent Identity GET, not hosted Resource-Managed Access or hosted POST.
 
 ## Next action
 
-Review the [v0.6.0 Person Identity design](docs/V0_6_0_PERSON_IDENTITY_ACCESS.md)
-and [independent wire fixtures](research/person_identity_wire/README.md).
-Once this design is approved, start with role-scoped PS discovery and validation
-of Person Token issuer, audience, lifetime and signing-key binding. Next add
-the opt-in Resource verifier, then Agent acquisition/signing and the Rails
-demo. Keep Agent Identity and Resource-managed session APIs independent.
-This design change does not authorize SDK implementation or release.
+Complete the [v0.6.0 Person Identity Access release gates](docs/PERSON_IDENTITY_ACCESS.md).
+Keep Agent Identity and Resource-managed session APIs independent and keep the
+public demos pinned to the verified v0.5.0 until RubyGems publication.
+
+After publication, start v0.7.0 design with explicit PS Authorization:
+Resource Token/PS trust and audience binding, Auth Token type and enforcement,
+authorized permission mapping, privacy, and revocation. Do not treat Person
+Identity as a grant and do not silently accept Auth Tokens on identity routes.
 
 ## Completed P0 gate
 
@@ -51,7 +52,7 @@ This design change does not authorize SDK implementation or release.
 | v0.3.1 | Patch | Packaged guidance, response contracts and installed-Gem interoperability checks | Released and verified |
 | v0.4.0 | P2 | Packaged Rails GET, shared-store POST and local A2A examples | Released and verified |
 | v0.5.0 | P3 | Resource-Managed Access | Released and verified |
-| v0.6.0 | P3 | Person Identity Access | Design and fixtures prepared; implementation not started |
+| v0.6.0 | P3 | Person Identity Access | Candidate; publication pending |
 | v0.7.0 | P3 | PS Authorization | Planned |
 | v0.8.0+ | P3 | Federated Authorization and relevant extensions | Planned |
 | v1.0.0 | — | Stable API after specification maturity and demonstrated interoperability | Future |
