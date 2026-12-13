@@ -10,28 +10,23 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Current baseline
 
-[v0.4.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.4.0) is
-[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.4.0).
-The [Rails examples](examples/rails/README.md) cover [signed GET](https://github.com/cuichangquan/aauth-ruby/pull/21),
-[shared PostgreSQL replay protection for POST](https://github.com/cuichangquan/aauth-ruby/pull/22)
-and [local A2A Task continuation](https://github.com/cuichangquan/aauth-ruby/pull/23).
-The [packaged examples](https://github.com/cuichangquan/aauth-ruby/pull/24)
-add no SDK runtime dependency. The [public archive verification](https://github.com/cuichangquan/aauth-ruby/actions/runs/48923274137)
-matched the approved SHA-256 and exercised the same Gem on Ruby 3.4.13 and 4.0.10.
+[v0.5.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.5.0) is
+[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.5.0).
+The distribution hash matches the reviewed main archive. Its [verification
+run](https://github.com/cuichangquan/aauth-ruby/actions/runs/49045175059)
+exercised Rails HTTPS approval and the independent Sidecat Go wire harness
+on Ruby 3.4.13 and 4.0.10. The core remains Rails-independent. The
+[external v0.4.0 baseline](research/external_040/README.md) covers hosted
+Agent Identity GET, not hosted Resource-Managed Access or hosted POST.
 
 ## Next action
 
-Finish release-quality validation of the [v0.5.0 Resource-Managed Access
-profile](docs/V0_5_0_RESOURCE_MANAGED_ACCESS.md), then confirm the exact candidate
-archive before asking for maintainer approval. Keep v0.4.0 publicly pinned
-until actual publication. The [external v0.4.0 baseline](research/external_040/README.md)
-covers hosted Agent Identity GET, not hosted Resource-Managed Access or hosted POST.
-Preserve [GET error compatibility](docs/V0_3_1_COMPATIBILITY.md).
-
-After v0.5.0, the next feature study is Person Identity Access. Start with the
-Person Token trust and audience/key-binding model, the signed request profile,
-PS discovery, and a reproducible independent fixture; do not couple it to
-Resource sessions or ship it before independent review.
+Design Person Identity Access against the official draft. First pin the Person
+Token trust model, explicit audience and Agent-key binding, PS discovery and the
+signed receiver profile. Prepare an independent deterministic fixture and review
+the plan before implementation. Preserve
+[GET error compatibility](docs/V0_3_1_COMPATIBILITY.md); do not couple Person
+Identity to Resource-managed sessions.
 
 ## Completed P0 gate
 
@@ -54,7 +49,7 @@ Resource sessions or ship it before independent review.
 | v0.3.0 | P1 | Agent-side GET and JSON POST request signing | Released and verified |
 | v0.3.1 | Patch | Packaged guidance, response contracts and installed-Gem interoperability checks | Released and verified |
 | v0.4.0 | P2 | Packaged Rails GET, shared-store POST and local A2A examples | Released and verified |
-| v0.5.0 | P3 | Resource-Managed Access | Candidate; validation and approval required |
+| v0.5.0 | P3 | Resource-Managed Access | Released and verified |
 | v0.6.0 | P3 | Person Identity Access | Planned |
 | v0.7.0 | P3 | PS Authorization | Planned |
 | v0.8.0+ | P3 | Federated Authorization and relevant extensions | Planned |

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 (unreleased)
+## 0.5.0 (2026-12-13)
 
 - Add opt-in Resource-Managed Access. Bind Resource-issued sessions to signed
   HTTPS GET and JSON POST requests while preserving the Agent Identity APIs.
