@@ -147,10 +147,14 @@ module AAuth
       raise InvalidIssuer, "invalid HTTPS endpoint", cause: nil
     end
 
-    def initialize(transport: nil, monotonic_clock: nil, wall_clock: nil)
+    def initialize(transport: nil, monotonic_clock: nil, wall_clock: nil, fetch_budget: nil)
       @transport = transport || HTTPS.new
       @clock = monotonic_clock || -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
       @wall_clock = wall_clock || -> { Time.now }
+      unless fetch_budget.nil? || fetch_budget.respond_to?(:claim)
+        raise ArgumentError, "fetch_budget must respond to claim"
+      end
+      @fetch_budget = fetch_budget
       @entries = {}
       @mutex = Mutex.new
     end
@@ -185,7 +189,10 @@ module AAuth
           # Gate the entire discovery attempt, including metadata failures. The
           # floor is anchored again immediately before the actual JWKS request.
           entry.retry_at = now + MIN_INTERVAL
-          keys, ttl = discover(issuer) { entry.retry_at = @clock.call + MIN_INTERVAL }
+          keys, ttl = discover(issuer) do
+            reserve_fetch_budget(issuer)
+            entry.retry_at = @clock.call + MIN_INTERVAL
+          end
           entry.keys = ttl.positive? ? keys : nil
           entry.valid_until = @clock.call + ttl
           entry.error = nil
@@ -205,6 +212,15 @@ module AAuth
     end
 
     private
+
+    def reserve_fetch_budget(issuer)
+      return unless @fetch_budget
+      return if @fetch_budget.claim(issuer).equal?(true)
+
+      raise Unavailable, "issuer key retrieval is rate limited"
+    rescue StandardError
+      raise Unavailable, "issuer key retrieval budget is unavailable", cause: nil
+    end
 
     def discover(issuer)
       document, = fetch_json(issuer + DISCOVERY)

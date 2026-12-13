@@ -1,0 +1,6 @@
+**
+!aauth.gem
+!person_identity_rails
+!person_identity_rails/check.rb
+!person_identity_rails/application.rb
+!person_identity_rails/ingress.cjs

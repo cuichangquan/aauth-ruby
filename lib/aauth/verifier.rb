@@ -95,7 +95,7 @@ module AAuth
     # clock returns a Time or epoch seconds. transport is for trusted
     # integration/test code; supplying it replaces the built-in HTTPS guard.
     # revoked, if supplied, is a local callable taking (issuer, token_id).
-    def initialize(trusted_issuers:, transport: nil, clock: nil, monotonic_clock: nil, revoked: nil, post: nil)
+    def initialize(trusted_issuers:, transport: nil, clock: nil, monotonic_clock: nil, revoked: nil, post: nil, fetch_budget: nil)
       unless trusted_issuers.is_a?(Array) && !trusted_issuers.empty? &&
              trusted_issuers.all? { |value| IssuerKeys.valid_issuer?(value) }
         raise ArgumentError, "trusted_issuers must contain HTTPS server identifiers"
@@ -112,7 +112,7 @@ module AAuth
       @trusted_issuers = trusted_issuers.map { |value| value.dup.freeze }.uniq.freeze
       @clock = clock || -> { Time.now }
       @revoked = revoked
-      @issuer_keys = IssuerKeys.new(transport: transport, monotonic_clock: monotonic_clock)
+      @issuer_keys = IssuerKeys.new(transport: transport, monotonic_clock: monotonic_clock, fetch_budget: fetch_budget)
     end
 
     def verify_request(method:, authority:, target:, headers:, body: nil)
@@ -257,15 +257,7 @@ module AAuth
       reject(:invalid_signature) unless signature.bytesize == 64
       pre_key_lookup&.call
       issuer, subject, jti, expires, not_before, key, kid = agent_token(compact)
-      values = yield
-      if input.params.key?("keyid")
-        keyid = input.params.fetch("keyid")
-        reject(:invalid_key) unless sf_string?(keyid) && !keyid.empty? && keyid == kid
-      end
-
-      lines = input.items.map { |item| "#{item}: #{values.fetch(item.value)}" }
-      base = (lines << "\"@signature-params\": #{input}").join("\n")
-      reject(:invalid_signature) unless key.verify(nil, signature, base)
+      verify_signature_bytes(input, signature, yield, key, kid)
 
       final_time = now
       check_token_time(expires, not_before, final_time)
@@ -277,6 +269,17 @@ module AAuth
       end
       identity = [issuer.freeze, subject.freeze]
       include_replay_inputs ? identity + [key, input.params, expires, not_before, jti.freeze] : identity
+    end
+
+    def verify_signature_bytes(input, signature, values, key, kid)
+      if input.params.key?("keyid")
+        keyid = input.params.fetch("keyid")
+        reject(:invalid_key) unless sf_string?(keyid) && !keyid.empty? && keyid == kid
+      end
+
+      lines = input.items.map { |item| "#{item}: #{values.fetch(item.value)}" }
+      base = (lines << "\"@signature-params\": #{input}").join("\n")
+      reject(:invalid_signature) unless key.verify(nil, signature, base)
     end
 
     def normalize_authority(value)
