@@ -6,10 +6,10 @@
 RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元を確認し、
 操作を許可するかはアプリが判断します。**
 
-**公開状況：** v0.7.0は未公開です。RubyGemsの公開版は、配布物を照合済みのv0.6.0です。
-下記のGemfileと公開Gemを使う既存デモはv0.6.0を指定します。
+**公開状況：** v0.7.0をRubyGemsで公開し、配布物を照合しました。
+下記のGemfileと公開Gemを使う既存デモはv0.7.0を指定します。
 
-## PS Authorization Access（v0.7.0候補）
+## PS Authorization Access
 
 信頼済みのPerson Serverが発行した認可を、署名付きHTTPS GET・JSON POSTで検証します。
 注文の所有者や操作の可否はアプリが判断します。
@@ -36,7 +36,7 @@ Resource側のポリシーで許可するか、ログイン済みの利用者に
 ## Dockerで試す
 
 DockerとComposeが使える環境で、このリポジトリのルートから
-[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.6.0)を試せます。
+[RubyGemsの公開版](https://rubygems.org/gems/aauth/versions/0.7.0)を試せます。
 
 ```sh
 AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
@@ -57,7 +57,7 @@ HTTPステータスを返すアプリ処理を同じプロセス内で検証し�
 
 結果が異なれば終了コードは0以外になります。開発中の候補版を試すには
 `AAUTH_INSTALL_SOURCE=rubygems` を外します。検証結果は
-[リリースノート](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.6.0)で確認できます。
+[リリースノート](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.7.0)で確認できます。
 
 ## Railsで試す
 
@@ -73,13 +73,13 @@ Gem本体にRails依存はありません。Docker Composeが使える環境で�
 sh examples/rails/run.sh
 ```
 
-`aauth 0.6.0` をインストール済みなら、リポジトリを取得せずに
+`aauth 0.7.0` をインストール済みなら、リポジトリを取得せずに
 [同梱のサンプル](examples/rails/README.md)を実行できます。Gem内のDockerfileは
-公開準備時点のv0.5.0が既定なので、次のようにv0.6.0を明示してください。
+公開準備時点のv0.6.0が既定なので、次のようにv0.7.0を明示してください。
 
 ```sh
-root="$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.6.0").full_gem_path')"
-AAUTH_RAILS_VERSION=0.6.0 sh "$root/examples/rails/run.sh"
+root="$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.7.0").full_gem_path')"
+AAUTH_RAILS_VERSION=0.7.0 sh "$root/examples/rails/run.sh"
 ```
 
 ## 署名を生成する
@@ -92,7 +92,7 @@ v0.3.0から利用できる `AAuth::Signer` は、
 ## RubyのAPIに組み込む
 
 MRI Ruby 3.4または4.0、RubyGems 3.5.3以上、Ed25519対応のOpenSSLが必要です。公開版を使うにはGemfileに
-`gem "aauth", "= 0.6.0"` を追加し、`bundle install` を実行してください。
+`gem "aauth", "= 0.7.0"` を追加し、`bundle install` を実行してください。
 [英語READMEのコード例](README.md#add-verification-to-a-ruby-api)では
 `AAuth::Verifier` の入力と結果の使い方を確認できます。
 

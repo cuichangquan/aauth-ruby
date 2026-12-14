@@ -7,13 +7,14 @@ The Resource must still look up the verified (PS issuer, person subject) pair an
 enforce both ownership and the operation. A signed JWT alone does not permit a
 database read or any action. This demo performs no purchase, payment or mutation.
 
-From the repository root, copy the exact reviewed candidate archive into the
+From the repository root, copy the exact [published archive](https://rubygems.org/gems/aauth/versions/0.7.0) into the
 Docker build context and supply its independently verified SHA-256:
 
 ```sh
 (
   set -eu
-  archive=/path/to/reviewed/aauth-0.7.0.gem
+  archive=/path/to/verified/aauth-0.7.0.gem
+  AAUTH_ARCHIVE_SHA256=42725ddd2d3cd68f98174a47d544f2cb4328ff40b5996d5820eac463042e46f6
   : "${AAUTH_ARCHIVE_SHA256:?Set AAUTH_ARCHIVE_SHA256 to the verified archive SHA-256}"
   context="$(mktemp -d)"
   trap 'rm -rf -- "$context"' EXIT

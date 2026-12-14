@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0 (unreleased)
+## 0.7.0 (2026-12-14)
 
 - Add opt-in three-party PS Authorization for Ed25519 HTTPS GET and JSON POST.
 - Bind Resource challenges to verified Person or Auth credentials, verify the PS grant,
