@@ -1,0 +1,6 @@
+**
+!aauth.gem
+!ps_authorization_rails
+!ps_authorization_rails/check.rb
+!ps_authorization_rails/application.rb
+!ps_authorization_rails/ingress.cjs

@@ -22,13 +22,13 @@ the [external v0.4.0 result](research/external_040/README.md) covers hosted Agen
 
 ## Next action
 
-Implement the three-party Resource verification and issuance boundary in
-[the v0.7.0 PS Authorization design](docs/PS_AUTHORIZATION_DESIGN.md).
-Keep Person and Auth proof acceptance distinct and admit each signed POST once.
-Use the [independent Go wire fixture](research/ps_authorization_wire/README.md),
-then complete Agent redemption, PS approval polling and held Resource delivery.
-Do not call the profile complete until both 401 and 202 paths pass the
-end-to-end and installed-Gem release gates.
+Complete v0.7.0 PS Authorization candidate review and run the exact installed
+Gem Docker gate on Ruby 3.4 and 4.0 before requesting release approval.
+[Design](docs/PS_AUTHORIZATION_DESIGN.md) · [usage](docs/PS_AUTHORIZATION_ACCESS.md)
+· [independent wire fixture](research/ps_authorization_wire/README.md).
+The direct, PS approval and held Resource paths are implemented in the candidate.
+Record the independently exercised Go subset separately from local Rails HTTPS.
+No hosted PS result or publication is implied.
 
 ## Completed P0 gate
 
@@ -53,7 +53,7 @@ end-to-end and installed-Gem release gates.
 | v0.4.0 | P2 | Packaged Rails GET, shared-store POST and local A2A examples | Released and verified |
 | v0.5.0 | P3 | Resource-Managed Access | Released and verified |
 | v0.6.0 | P3 | Person Identity Access | Released and verified |
-| v0.7.0 | P3 | PS Authorization | Design and positive wire fixture; implementation pending |
+| v0.7.0 | P3 | PS Authorization | Candidate under review; not published |
 | v0.8.0+ | P3 | Federated Authorization and relevant extensions | Planned |
 | v1.0.0 | — | Stable API after specification maturity and demonstrated interoperability | Future |
 

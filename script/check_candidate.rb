@@ -25,6 +25,16 @@ Dir.mktmpdir("aauth-package-check") do |dir|
      examples/resource_managed_rails/ingress.cjs examples/resource_managed_rails/state.rb].each do |path|
     abort "packaged example mismatch: #{path}" unless read.call(path) == File.read(path, encoding: "UTF-8")
   end
+  if Gem::Version.new(candidate) >= Gem::Version.new("0.7.0")
+    %w[lib/aauth/ps_authorization/agent.rb lib/aauth/ps_authorization/resource.rb
+       lib/aauth/ps_authorization/held.rb lib/aauth/ps_authorization/token.rb
+       docs/PS_AUTHORIZATION_ACCESS.md docs/PS_AUTHORIZATION_DESIGN.md
+       examples/ps_authorization_rails/Dockerfile examples/ps_authorization_rails/Dockerfile.dockerignore
+       examples/ps_authorization_rails/README.md examples/ps_authorization_rails/application.rb
+       examples/ps_authorization_rails/check.rb examples/ps_authorization_rails/ingress.cjs].each do |path|
+      abort "packaged PS Authorization content mismatch: #{path}" unless read.call(path) == File.read(path, encoding: "UTF-8")
+    end
+  end
   version_source = read.call("lib/aauth/version.rb")
   abort "source version mismatch" unless version_source.include?("VERSION = \"#{candidate}\"")
   changelog = read.call("CHANGELOG.md")

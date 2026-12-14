@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 (unreleased)
+
+- Add opt-in three-party PS Authorization for Ed25519 HTTPS GET and JSON POST.
+- Bind Resource challenges to verified Person or Auth credentials, verify the PS grant,
+  and keep consent and application authorization separate.
+- Separate explicit 401 continuation, PS approval polling and Resource-held invocation
+  retrieval. Do not automatically resend business POSTs.
+- Add a controlled synthetic Rails HTTPS demo and independent Go wire fixtures.
+- Preserve older public APIs and runtime dependencies. No federation, production PS
+  or hosted three-party PS interoperability is claimed.
+
 ## 0.6.0 (2026-12-13)
 
 - Add opt-in Person Identity Access for Ed25519 signed HTTPS GET and JSON POST.

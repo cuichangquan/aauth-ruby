@@ -48,7 +48,7 @@ jobs:
           else
             gem build --strict aauth.gemspec --output "$archive"
             ruby script/check_person_package.rb "$archive"
-            if grep -Fqx "## $version (unreleased)" CHANGELOG.md; then
+            if [ "$version" = 0.6.0 ] && grep -Fqx "## $version (unreleased)" CHANGELOG.md; then
               ruby script/check_candidate.rb "$archive" "$version" 0.5.0
             fi
           fi

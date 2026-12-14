@@ -2,6 +2,7 @@
 
 require "securerandom"
 require_relative "token"
+require_relative "held"
 require_relative "../verifier"
 require_relative "../person_identity/discovery"
 
@@ -14,6 +15,7 @@ module AAuth
       # A trusted status adapter must return a short-lived observation at the
       # source. Cache retrieval time must not replace observed_at.
       Observation = Data.define(:status, :observed_at, :valid_until)
+      PendingReceipt = Held::Receipt
       Evidence = Data.define(:credential_kind, :issuer, :subject, :scopes, :method, :target, :verified_body, :expires_at) do
         include Token::Redacted
       end
@@ -23,6 +25,7 @@ module AAuth
 
         def self.allow(required_scopes:) = new(:allow, required_scopes)
         def self.challenge(required_scopes:) = new(:challenge, required_scopes)
+        def self.hold(required_scopes:) = new(:hold, required_scopes)
         def self.deny = new(:deny, [])
 
         def initialize(kind, scopes)
@@ -39,10 +42,10 @@ module AAuth
 
       class Result
         include Token::Redacted
-        attr_reader :status, :error, :response_headers, :evidence
+        attr_reader :status, :error, :response_headers, :evidence, :body
 
-        def initialize(status:, error: nil, evidence: nil, response_headers: {})
-          @status, @error, @evidence = status, error, evidence
+        def initialize(status:, error: nil, evidence: nil, response_headers: {}, body: nil)
+          @status, @error, @evidence, @body = status, error, evidence, body
           @response_headers = response_headers.transform_values(&:freeze).freeze
           freeze
         end
@@ -53,7 +56,8 @@ module AAuth
 
       def initialize(resource_id:, request_origin:, person_server:, scope_descriptions:,
                      signing_key:, key_id:, revocation:, post: nil, transport: nil,
-                     clock: nil, monotonic_clock: nil, fetch_budget: nil, observation_max_age: 30)
+                     clock: nil, monotonic_clock: nil, fetch_budget: nil, observation_max_age: 30,
+                     pending_store: nil, pending_path_prefix: "/pending/")
         unless IssuerKeys.valid_issuer?(resource_id) && IssuerKeys.valid_issuer?(person_server) &&
                request_origin.instance_of?(String) && request_origin.start_with?("https://") &&
                (authority = request_origin.delete_prefix("https://")) == RequestPolicy.canonical_authority(authority)
@@ -76,7 +80,8 @@ module AAuth
         @engine = Admission.new(resource_id: resource_id.dup.freeze, person_server: person_server.dup.freeze,
                                 authority: authority.freeze, scope_names: @scope_descriptions.keys.freeze,
                                 signing_key:, key_id: key_id.dup.freeze, revocation:, post:, clock:,
-                                observation_max_age:, resolver: discovery.method(:resolve))
+                                observation_max_age:, resolver: discovery.method(:resolve), pending_store:,
+                                pending_path_prefix:)
         freeze
       end
       attr_reader :scope_descriptions
@@ -85,6 +90,17 @@ module AAuth
         raise ArgumentError, "provide a side-effect-free authorization policy" unless policy.respond_to?(:call)
 
         @engine.call(method:, authority:, target:, headers:, body:, policy:)
+      end
+
+      # Use only on the configured dedicated pending GET route. `policy`
+      # applies to the original held invocation on every poll, including a
+      # cached result read. `invoke` runs only after the store atomically claims
+      # the original request. Host is responsible for any durable effects.
+      def poll_pending(authority:, target:, headers:, policy:, invoke:)
+        unless policy.respond_to?(:call) && invoke.respond_to?(:call)
+          raise ArgumentError, "provide a read policy and a controlled invocation handler"
+        end
+        @engine.call(method: "GET", authority:, target:, headers:, body: nil, policy:, poll_host: invoke)
       end
 
       private
@@ -108,21 +124,23 @@ module AAuth
         MAX_TIME = (2**53) - 1
         FIELD_LIMITS = PostAdmission::FIELD_LIMITS.merge("authorization" => 4128).freeze
         OPERATIONAL = %i[clock_unavailable key_unavailable revocation_unavailable replay_unavailable policy_unavailable
-                         signing_unavailable].freeze
+                         signing_unavailable pending_unavailable].freeze
         ReplayInput = Data.define(:snapshot, :body_digest, :confirmation_thumbprint, :signature_params)
         private_constant :ReplayInput
 
         def initialize(resource_id:, person_server:, authority:, scope_names:, signing_key:, key_id:,
-                       revocation:, post:, clock:, observation_max_age:, resolver:)
+                       revocation:, post:, clock:, observation_max_age:, resolver:, pending_store:, pending_path_prefix:)
           @resource_id, @person_server, @authority, @scope_names = resource_id, person_server, authority, scope_names
           @signing_key, @key_id, @revocation = signing_key, key_id, revocation
           @post, @clock = post, clock || -> { Time.now }
           @observation_max_age, @resolver = observation_max_age, resolver
           @replay = PostReplayGate.new(store: post.replay_store, namespace: post.replay_namespace) if post
+          @held = Held.new(store: pending_store, prefix: pending_path_prefix, clock: method(:now)) if pending_store
           freeze
         end
 
-        def call(method:, authority:, target:, headers:, body:, policy:)
+        def call(method:, authority:, target:, headers:, body:, policy:, poll_host: nil)
+          return fail_result(:pending_unavailable) if poll_host && !@held
           reject(:unsupported_request) unless method.instance_of?(String) && %w[GET POST].include?(method) &&
             RequestPolicy.valid_target?(target) && RequestPolicy.canonical_authority(authority) == @authority
           method, target = method.b.freeze, target.b.freeze
@@ -158,6 +176,7 @@ module AAuth
           values = values.merge(integrity.component_values) if integrity
           verify_signature_bytes(input, signature, values, proof.key, proof.key_id)
           check_current(proof, input.params)
+          return handle_poll(proof, input.params, target, policy, poll_host) if poll_host
 
           if snapshot
             replay = ReplayInput.new(snapshot:, body_digest: integrity.digest, confirmation_thumbprint: confirmation_thumbprint(proof.key),
@@ -188,9 +207,20 @@ module AAuth
           # leaves until the original request remains current.
           check_current(proof, input.params)
           reject(:signing_unavailable) unless now < challenge.last
-          result(status: 401, error: :auth_token_required,
-                 response_headers: {"AAuth-Requirement" => "requirement=auth-token; resource-token=\"#{challenge.first}\"",
-                                    "Cache-Control" => "no-store"})
+          response_headers = {"AAuth-Requirement" => "requirement=auth-token; resource-token=\"#{challenge.first}\"",
+                              "Cache-Control" => "no-store"}
+          if decision.kind == :hold
+            return fail_result(:pending_unavailable) unless @held
+            location = @held.create(proof:, evidence:, scopes:, expires_at: challenge.last)
+            return fail_result(:pending_unavailable) unless location
+
+            check_current(proof, input.params)
+            reject(:signing_unavailable) unless now < challenge.last
+            return result(status: 202, error: :auth_token_required,
+                          response_headers: response_headers.merge("Location" => location, "Retry-After" => "5"),
+                          body: '{"status":"pending"}'.freeze)
+          end
+          result(status: 401, error: :auth_token_required, response_headers:)
         rescue Rejection, PostBodyIntegrity::Rejection, PostAdmission::Rejection, Token::Rejected => error
           fail_result(error.code, error.respond_to?(:required) ? error.required : nil)
         rescue Fast::SFV::ParseError, OpenSSL::OpenSSLError
@@ -198,6 +228,39 @@ module AAuth
         end
 
         private
+
+        def handle_poll(proof, signature_params, target, policy, host)
+          return fail_result(:forbidden) unless proof.kind == :auth
+          evidence = nil
+          outcome = @held.poll(proof:, target:, host: ->(_invocation) { host.call(evidence) }) do |_, invocation|
+            check_current(proof, signature_params)
+            evidence = Evidence.new(credential_kind: :auth, issuer: proof.ps, subject: proof.subject,
+                                    scopes: proof.scopes, method: invocation.method, target: invocation.target,
+                                    verified_body: invocation.body, expires_at: proof.expires_at)
+            decision = host_decision(policy, evidence)
+            reject(:forbidden) unless decision.kind == :allow &&
+              (validated_scopes(decision.required_scopes) - proof.scopes).empty?
+            check_current(proof, signature_params)
+          end
+          case outcome
+          when Held::Receipt
+            result(status: outcome.status, body: outcome.body, response_headers: outcome.headers)
+          when :pending
+            result(status: 202, response_headers: {"Location" => target, "Retry-After" => "5", "Cache-Control" => "no-store"},
+                   body: '{"status":"pending"}'.freeze)
+          when :gone then result(status: 410, error: :pending_gone, response_headers: {"Cache-Control" => "no-store"})
+          when :denied then fail_result(:forbidden)
+          when :outcome_unknown
+            result(status: 409, error: :outcome_unknown,
+                   response_headers: {"Content-Type" => "application/problem+json", "Cache-Control" => "no-store"},
+                   body: '{"type":"about:blank","title":"Held invocation outcome unknown","status":409}'.freeze)
+          else fail_result(:pending_unavailable)
+          end
+        rescue Rejection, Token::Rejected
+          raise
+        rescue StandardError
+          fail_result(:pending_unavailable)
+        end
 
         def check_current(proof, signature_params)
           check_time(signature_params, now)
@@ -224,7 +287,7 @@ module AAuth
         def host_decision(policy, evidence)
           decision = policy.call(evidence)
           reject(:policy_unavailable) unless decision.instance_of?(Decision) &&
-            %i[deny allow challenge].include?(decision.kind)
+            %i[deny allow challenge hold].include?(decision.kind)
           decision
         rescue StandardError
           reject(:policy_unavailable)

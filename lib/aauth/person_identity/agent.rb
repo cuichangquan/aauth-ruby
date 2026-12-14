@@ -82,15 +82,15 @@ module AAuth
         include Redacted
         attr_reader :resource_id, :expires_at
 
-        def initialize(agent:, resource_id:, signer:, expires_at:)
-          @agent, @resource_id, @signer, @expires_at = agent, resource_id, signer, expires_at
+        def initialize(agent:, resource_id:, signer:, expires_at:, compact:)
+          @agent, @resource_id, @signer, @expires_at, @compact = agent, resource_id, signer, expires_at, compact
           freeze
         end
         private_class_method :new
 
         private
 
-        attr_reader :agent, :signer
+        attr_reader :agent, :signer, :compact
       end
 
       Step = Data.define(:state, :credential, :retry_after, :interaction_url, :interaction_code, :error) do
@@ -189,6 +189,7 @@ module AAuth
         @clock = clock || -> { Time.now.to_i }
         @monotonic_clock = monotonic_clock || -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
         @private_key = private_key
+        @transport = transport
         @fetch_budget = fetch_budget || Discovery::FetchBudget.new(@monotonic_clock)
         @credentials, @generations, @lock = {}, {}, Mutex.new
         reject(:invalid_agent_token) unless agent_token.instance_of?(String) && agent_token.bytesize <= 8192
@@ -337,7 +338,8 @@ module AAuth
 
         signer = PersonSigner.new(authority: @resources.fetch(identifier), private_key: @private_key,
                                   compact: compact.b.freeze, proof:, clock: method(:epoch))
-        credential = Credential.send(:new, agent: self, resource_id: identifier, signer:, expires_at: proof.expires_at)
+        credential = Credential.send(:new, agent: self, resource_id: identifier, signer:, expires_at: proof.expires_at,
+                                     compact: compact.b.freeze)
         @lock.synchronize do
           reject(:superseded_acquisition) unless @generations[identifier].equal?(generation)
           reject(:expired_acquisition) if tick >= deadline || epoch >= @agent_expiry || epoch >= proof.expires_at
@@ -363,6 +365,18 @@ module AAuth
         allowed[object(response.body)["error"]]
       rescue Error
         nil
+      end
+
+      # Internal bridge: the optional PS authorization planner reuses this
+      # already verified Agent credential, clocks and key-cache budget. The
+      # application never receives a raw Person Token from this bridge.
+      def authorization_context(resource_id)
+        identifier = validate_resource(resource_id)
+        reject(:agent_token_expired) unless epoch < @agent_expiry
+        {server: @server, resource: identifier, authority: @resources.fetch(identifier),
+         private_key: @private_key, signer: @ps_signer, agent_expires: @agent_expiry,
+         clock: @clock, monotonic_clock: @monotonic_clock, budget: @fetch_budget,
+         transport: @transport, metadata: @metadata}.freeze
       end
 
       def reject(code) = raise(Error.new(code), cause: nil)
