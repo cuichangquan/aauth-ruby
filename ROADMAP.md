@@ -1,6 +1,6 @@
 # Development Roadmap
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 ## Goal
 
@@ -22,11 +22,13 @@ the [external v0.4.0 result](research/external_040/README.md) covers hosted Agen
 
 ## Next action
 
-Start v0.7.0 **PS Authorization Access** design. Pin Resource Token issuance,
-exact Resource/PS trust and audience, Person Token versus Auth Token boundaries,
-scope and local authorization mapping, revocation and privacy. Build an
-independent synthetic fixture and get design review before implementation.
-Do not treat Person Identity as a grant or admit Auth Tokens on identity routes.
+Implement the three-party Resource verification and issuance boundary in
+[the v0.7.0 PS Authorization design](docs/PS_AUTHORIZATION_DESIGN.md).
+Keep Person and Auth proof acceptance distinct and admit each signed POST once.
+Use the [independent Go wire fixture](research/ps_authorization_wire/README.md),
+then complete Agent redemption, PS approval polling and held Resource delivery.
+Do not call the profile complete until both 401 and 202 paths pass the
+end-to-end and installed-Gem release gates.
 
 ## Completed P0 gate
 
@@ -51,7 +53,7 @@ Do not treat Person Identity as a grant or admit Auth Tokens on identity routes.
 | v0.4.0 | P2 | Packaged Rails GET, shared-store POST and local A2A examples | Released and verified |
 | v0.5.0 | P3 | Resource-Managed Access | Released and verified |
 | v0.6.0 | P3 | Person Identity Access | Released and verified |
-| v0.7.0 | P3 | PS Authorization | Planned |
+| v0.7.0 | P3 | PS Authorization | Design and positive wire fixture; implementation pending |
 | v0.8.0+ | P3 | Federated Authorization and relevant extensions | Planned |
 | v1.0.0 | — | Stable API after specification maturity and demonstrated interoperability | Future |
 
