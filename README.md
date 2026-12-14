@@ -6,8 +6,16 @@ An independent Ruby SDK for receiving signed agent requests under
 [Agent Auth (AAuth)](https://openid.net/wg/aauth/). It verifies the agent's identity.
 **Your application decides what that identity may do.**
 
-**Release status:** v0.6.0 is published on RubyGems and verified. The
-repository examples and Gemfile below use this release.
+**Release status:** v0.7.0 is unreleased. v0.6.0 is published on RubyGems and verified.
+The public-registry examples and Gemfile below use v0.6.0.
+
+## PS Authorization Access (v0.7.0 candidate)
+
+Use a trusted Person Server grant for opt-in signed HTTPS GET and JSON POST.
+The SDK verifies the grant and exact request proof; the application must still
+check scopes, account/ownership and the operation. See the
+[integration guide](docs/PS_AUTHORIZATION_ACCESS.md) and
+[controlled Rails Docker demo](examples/ps_authorization_rails/README.md).
 
 ## Person Identity Access
 
@@ -148,7 +156,7 @@ Python/Go POST fixtures. That mode does not publish or use a live issuer.
 - If present, an HTTP signature `keyid` must match the verified confirmation JWK’s `kid`. The HTTP signature `alg` hint does not choose the algorithm.
 - The default discovery transport validates HTTPS endpoints, pins the checked public IP while verifying the TLS hostname, and follows no redirects. A custom `transport:` replaces that guard; only provide trusted code with equivalent safeguards for real requests. JWKS retrieval is limited to at most once per issuer per minute per verifier. Cache directives that prevent reuse or expire sooner can make a subsequent call temporarily unavailable.
 - The HTTP signature freshness window and the Agent Token's expiry are separate checks. GET requests are not deduplicated inside the freshness window. POST uses the configured atomic replay store. The optional `revoked:` callable can reject locally known revoked tokens by issuer and token ID, but there is no built-in revocation feed. Key changes are observed through bounded issuer-key caching.
-- No person identity, delegation, ES256, or integration with A2A or AP2. A verified price inquiry is not permission to place an order or make a payment.
+- This **Agent Identity price lookup** does not request or verify Person Identity or PS Authorization; use their separate guides. It does not authorize orders or payments. ES256 and generalized delegation are outside the SDK profile.
 - Do not record raw signature headers or tokens in application or proxy logs. The demo uses injected discovery rather than claiming live issuer interoperability.
 
 [Phase 1 research](https://github.com/cuichangquan/aauth-ruby/tree/main/research/phase1) describes the independently generated Python

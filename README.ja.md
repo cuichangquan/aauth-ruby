@@ -6,8 +6,15 @@
 RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元を確認し、
 操作を許可するかはアプリが判断します。**
 
-**公開状況：** v0.6.0をRubyGemsで公開し、配布物を照合しました。
-リポジトリのサンプルと下記のGemfileは、公開版を使用します。
+**公開状況：** v0.7.0は未公開です。RubyGemsの公開版は、配布物を照合済みのv0.6.0です。
+下記のGemfileと公開Gemを使う既存デモはv0.6.0を指定します。
+
+## PS Authorization Access（v0.7.0候補）
+
+信頼済みのPerson Serverが発行した認可を、署名付きHTTPS GET・JSON POSTで検証します。
+注文の所有者や操作の可否はアプリが判断します。
+[日英の組み込みガイド](docs/PS_AUTHORIZATION_ACCESS.md)と
+[RailsのDockerデモ](examples/ps_authorization_rails/README.md)を参照してください。
 
 ## Person Identity Access
 

@@ -1,7 +1,7 @@
 # Releasing
 
 This checklist does not publish anything automatically. The SDK targets the
-pinned draft-00 Agent Identity Access profile; see the README for exclusions.
+pinned draft-00 access-mode profiles; see the README for exclusions.
 
 ## Before publication
 
@@ -47,6 +47,12 @@ To repeat the checks on Linux with Docker Compose and Ruby installed, run
    Select **Run workflow** on Release archive at that main revision with the
    approved Gem SHA-256, or check the downloaded file locally with the same
    script. The manual workflow only downloads and checks the public archive.
+For v0.7.0 also require the [PS Authorization archive workflow](../.github/workflows/ps-authorization.yml).
+It installs one archive and uses the demo extracted from that archive on both
+Ruby versions with isolated Docker loopback TLS. For publication use the
+same **main-push** artifact that passed the candidate checks; rerun the
+downloaded-public check after the Gem has been made available. This does not
+publish the Gem or attest interoperability against a hosted PS.
 6. Tag the exact source commit and publish the GitHub Release with scope,
    limitations, verification results and the public hash. Confirm the
    registry documentation link and record outstanding checks.
