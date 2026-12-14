@@ -10,25 +10,26 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Current baseline
 
-[v0.6.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.6.0) is
-[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.6.0).
-The published bytes match the reviewed main built archive
-(`bddbfb2f903d3976a6c6dc44ef11bc2e369adb7e040902d8587508e8ab615087`).
-The [candidate archive verification](https://github.com/cuichangquan/aauth-ruby/actions/runs/49050179115)
-covers clean Docker installs, real loopback HTTPS and independent Sidecat Go
-GET/JSON POST on Ruby 3.4.13 and 4.0.10. Hosted Person Server interoperability
-is not claimed. v0.5.0 remains the [Resource-Managed Access baseline](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.5.0);
-the [external v0.4.0 result](research/external_040/README.md) covers hosted Agent Identity GET only.
+[v0.7.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.7.0) is
+[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.7.0).
+The published bytes match the reviewed build
+(`42725ddd2d3cd68f98174a47d544f2cb4328ff40b5996d5820eac463042e46f6`).
+[Public archive checks](https://github.com/cuichangquan/aauth-ruby/actions/runs/49201561007)
+cover clean Docker installs, controlled Rails HTTPS on Ruby 3.4.13 and 4.0.10,
+and the pinned external Go wire subset. Hosted Person Server interoperability
+is not verified. The [external v0.4.0 result](research/external_040/README.md)
+covers hosted Agent Identity GET only.
 
 ## Next action
 
-Complete v0.7.0 PS Authorization candidate review and run the exact installed
-Gem Docker gate on Ruby 3.4 and 4.0 before requesting release approval.
-[Design](docs/PS_AUTHORIZATION_DESIGN.md) · [usage](docs/PS_AUTHORIZATION_ACCESS.md)
-· [independent wire fixture](research/ps_authorization_wire/README.md).
-The direct, PS approval and held Resource paths are implemented in the candidate.
-Record the independently exercised Go subset separately from local Rails HTTPS.
-No hosted PS result or publication is implied.
+Assess published draft-00 compatibility with a documented hosted Person Server
+test fixture. If compatible and authorized, verify one synthetic, read-only GET
+from the published Gem. Record the exact peer profile and keep immediate issuance
+separate from deferred consent and held Resource processing. This is an
+interoperability check, not a claim of federation or production readiness.
+[PS Authorization design](docs/PS_AUTHORIZATION_DESIGN.md) ·
+[usage](docs/PS_AUTHORIZATION_ACCESS.md) ·
+[independent wire fixture](research/ps_authorization_wire/README.md).
 
 ## Completed P0 gate
 
@@ -53,7 +54,7 @@ No hosted PS result or publication is implied.
 | v0.4.0 | P2 | Packaged Rails GET, shared-store POST and local A2A examples | Released and verified |
 | v0.5.0 | P3 | Resource-Managed Access | Released and verified |
 | v0.6.0 | P3 | Person Identity Access | Released and verified |
-| v0.7.0 | P3 | PS Authorization | Candidate under review; not published |
+| v0.7.0 | P3 | PS Authorization | Released and verified in controlled tests |
 | v0.8.0+ | P3 | Federated Authorization and relevant extensions | Planned |
 | v1.0.0 | — | Stable API after specification maturity and demonstrated interoperability | Future |
 
