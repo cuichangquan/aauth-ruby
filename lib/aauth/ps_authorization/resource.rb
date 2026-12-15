@@ -75,7 +75,7 @@ module AAuth
         end
 
         access_server = federation_access_server
-        if access_server && (pending_store || pending_path_prefix != "/pending/")
+        if access_server && !federation_resource_hold? && (pending_store || pending_path_prefix != "/pending/")
           raise ArgumentError, "Resource-held invocation is not supported for federation"
         end
 
@@ -118,6 +118,7 @@ module AAuth
 
       # Only the explicit four-party entry point overrides this private hook.
       def federation_access_server = nil
+      def federation_resource_hold? = false
 
       def registry(value)
         reserved_identity = %w[openid profile email address phone offline_access groups roles tenant]
@@ -151,7 +152,10 @@ module AAuth
           @observation_max_age, @resolver = observation_max_age, resolver
           @access_server, @access_resolver = access_server, access_resolver
           @replay = PostReplayGate.new(store: post.replay_store, namespace: post.replay_namespace) if post
-          @held = Held.new(store: pending_store, prefix: pending_path_prefix, clock: method(:now)) if pending_store
+          if pending_store
+            @held = Held.new(store: pending_store, prefix: pending_path_prefix, clock: method(:now),
+                             access_server:, resource_id:, authority:)
+          end
           freeze
         end
 
@@ -216,7 +220,7 @@ module AAuth
             return result(status: 200, evidence:)
           end
 
-          return fail_result(:pending_unavailable) if decision.kind == :hold && @access_server
+          return fail_result(:pending_unavailable) if decision.kind == :hold && @access_server && !@held
 
           check_current(proof, input.params)
           challenge = issue(proof, scopes, now.to_i)
@@ -233,8 +237,10 @@ module AAuth
 
             check_current(proof, input.params)
             reject(:signing_unavailable) unless now < challenge.last
+            response_headers.merge!("Location" => location, "Retry-After" => "5")
+            response_headers["Content-Type"] = "application/json" if @access_server
             return result(status: 202, error: :auth_token_required,
-                          response_headers: response_headers.merge("Location" => location, "Retry-After" => "5"),
+                          response_headers: response_headers,
                           body: '{"status":"pending"}'.freeze)
           end
           result(status: 401, error: :auth_token_required, response_headers:)
@@ -275,7 +281,9 @@ module AAuth
           when Held::Receipt
             result(status: outcome.status, body: outcome.body, response_headers: outcome.headers)
           when :pending
-            result(status: 202, response_headers: {"Location" => target, "Retry-After" => "5", "Cache-Control" => "no-store"},
+            headers = {"Location" => target, "Retry-After" => "5", "Cache-Control" => "no-store"}
+            headers["Content-Type"] = "application/json" if @access_server
+            result(status: 202, response_headers: headers,
                    body: '{"status":"pending"}'.freeze)
           when :gone then result(status: 410, error: :pending_gone, response_headers: {"Cache-Control" => "no-store"})
           when :denied then fail_result(:forbidden)

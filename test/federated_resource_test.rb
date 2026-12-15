@@ -153,6 +153,146 @@ class FederatedResourceTest < Minitest::Test
     assert_raises(ArgumentError) { Endpoint.new(access_server: RESOURCE, **options) }
   end
 
+  def test_federated_hold_preserves_verified_post_and_replays_same_result_without_redispatch
+    store = AAuth::PSAuthorization::MemoryPendingStore.new
+    handler = held_resource(store)
+    body = "{\"query\":\"紅茶\"}\n"
+    held = start_hold(handler, body:)
+    assert_equal 202, held.status
+    assert_equal "application/json", held.response_headers.fetch("Content-Type")
+    assert_equal "no-store", held.response_headers.fetch("Cache-Control")
+    assert_equal "5", held.response_headers.fetch("Retry-After")
+    target = held.response_headers.fetch("Location")
+    snapshot = store.read(handle: target.split("/").last, now: @now)
+    codec = AAuth::PSAuthorization::FederatedPendingInvocation
+    assert_equal snapshot.to_storage, codec.from_storage(JSON.parse(JSON.generate(snapshot.to_storage))).to_storage
+    assert_raises(ArgumentError) { AAuth::PSAuthorization::PendingInvocation.from_storage(snapshot.to_storage) }
+
+    calls = 0
+    invoke = ->(evidence) do
+      calls += 1
+      assert_equal ["POST", "/orders?limit=2", body.b, PS, SUBJECT],
+                   [evidence.method, evidence.target, evidence.verified_body, evidence.issuer, evidence.subject]
+      Endpoint::PendingReceipt.new(status: 200, headers: {"content-type" => "application/json"}, body: '{"preview":1}')
+    end
+    grant = credential(kind: :auth)
+    first = poll_hold(handler, target, wire: grant, invoke:)
+    assert_equal [200, '{"preview":1}'], [first.status, first.body]
+    second = poll_hold(handler, target, wire: grant, invoke:)
+    assert_equal [first.status, first.response_headers, first.body], [second.status, second.response_headers, second.body]
+    other = poll_hold(handler, target, wire: credential(kind: :auth, jti: "different"), invoke:)
+    assert_equal 410, other.status
+    assert_nil other.body
+    denied = poll_hold(handler, target, wire: grant, invoke:, allowed: false)
+    assert_equal :forbidden, denied.error
+    assert_nil denied.body
+    @status = :revoked
+    revoked = poll_hold(handler, target, wire: grant, invoke:)
+    assert_equal :revoked_jwt, revoked.error
+    assert_nil revoked.body
+    assert_equal 1, calls
+  end
+
+  def test_federated_hold_serializes_claims_and_does_not_release_uncertain_dispatch
+    store = AAuth::PSAuthorization::MemoryPendingStore.new
+    handler = held_resource(store)
+    target = start_hold(handler).response_headers.fetch("Location")
+    grant = credential(kind: :auth)
+    entered, release = Queue.new, Queue.new
+    first = Thread.new do
+      poll_hold(handler, target, wire: grant, invoke: ->(_evidence) do
+        entered << true
+        release.pop
+        raise IOError, "controlled uncertain completion"
+      end)
+    end
+    entered.pop(timeout: 2) or flunk "valid held invocation did not arrive"
+    never = ->(_) { flunk "must not dispatch another operation" }
+    overlap = poll_hold(handler, target, wire: grant, invoke: never)
+    assert_equal 202, overlap.status
+    assert_equal target, overlap.response_headers.fetch("Location")
+    assert_equal 410, poll_hold(handler, target, wire: credential(kind: :auth, jti: "different"), invoke: never).status
+    release << true
+    assert_equal :outcome_unknown, first.value.error
+    assert_equal :outcome_unknown, poll_hold(handler, target, wire: grant, invoke: never).error
+  ensure
+    release << true if first&.alive?
+    first&.join(2)
+  end
+
+  def test_federated_hold_binds_original_authority_with_shared_store
+    store = AAuth::PSAuthorization::MemoryPendingStore.new
+    first = held_resource(store)
+    alternate = Endpoint.new(access_server: AS, **options.merge(request_origin: "https://alternate.example"),
+                             pending_store: store, resource_hold: true)
+    target = start_hold(first).response_headers.fetch("Location")
+    wire = credential(kind: :auth)
+    request = sign(wire, target:, authority: "alternate.example")
+    denied = alternate.poll_pending(authority: request.authority, target:, headers: request.headers,
+      policy: ->(_) { flunk "changed original authority must not reach policy" },
+      invoke: ->(_) { flunk "changed original authority must not dispatch" })
+    assert_equal :forbidden, denied.error
+    assert_nil denied.body
+    assert_equal 200, poll_hold(first, target, wire:, invoke: ->(_) {
+      Endpoint::PendingReceipt.new(status: 200, headers: {}, body: "original authority")
+    }).status
+    after_completion = alternate.poll_pending(authority: request.authority, target:, headers: request.headers,
+      policy: ->(_) { flunk "wrong origin cannot read the result" },
+      invoke: ->(_) { flunk "wrong origin cannot dispatch" })
+    assert_equal :forbidden, after_completion.error
+    assert_nil after_completion.body
+  end
+
+  def test_federated_hold_retains_result_beyond_unclaimed_deadline_but_not_grant_expiry
+    store = AAuth::PSAuthorization::MemoryPendingStore.new
+    handler = held_resource(store)
+    completed = start_hold(handler).response_headers.fetch("Location")
+    abandoned = start_hold(handler).response_headers.fetch("Location")
+    wire = credential(kind: :auth, ttl: 600)
+    snapshot = store.read(handle: completed.split("/").last, now: @now)
+    invoke = ->(_) { Endpoint::PendingReceipt.new(status: 200, headers: {}, body: "retained") }
+    assert_equal "retained", poll_hold(handler, completed, wire:, invoke:).body
+    @now = snapshot.expires_at + 1
+    never = ->(_) { flunk "must not dispatch after initial hold deadline" }
+    assert_equal "retained", poll_hold(handler, completed, wire:, invoke: never).body
+    assert_equal 410, poll_hold(handler, abandoned, wire:, invoke: never).status
+    @now = JSON.parse(Base64.urlsafe_decode64(wire.split(".").fetch(1))).fetch("exp") - 1
+    final = sign(wire, target: completed)
+    @now += 1
+    expired = handler.poll_pending(authority: final.authority, target: completed, headers: final.headers,
+                                    policy: never, invoke: never)
+    assert_equal :expired_jwt, expired.error
+  end
+
+  def test_federated_hold_fails_closed_when_storage_is_unavailable
+    store = AAuth::PSAuthorization::MemoryPendingStore.new
+    handler = held_resource(store)
+    wire = credential(kind: :auth)
+    target = start_hold(handler).response_headers.fetch("Location")
+    store.define_singleton_method(:complete) { |**| :unavailable }
+    calls = 0
+    invoke = ->(_) do
+      calls += 1
+      Endpoint::PendingReceipt.new(status: 200, headers: {}, body: "unconfirmed")
+    end
+    assert_equal :outcome_unknown, poll_hold(handler, target, wire:, invoke:).error
+    pending = poll_hold(handler, target, wire:, invoke:)
+    assert_equal 202, pending.status
+    assert_equal '{"status":"pending"}', pending.body
+    assert_equal 1, calls
+
+    unavailable = AAuth::PSAuthorization::MemoryPendingStore.new
+    other = held_resource(unavailable)
+    second = start_hold(other).response_headers.fetch("Location")
+    unavailable.define_singleton_method(:claim) { |**| :unavailable }
+    assert_equal :pending_unavailable, poll_hold(other, second, wire:, invoke:).error
+    unavailable.define_singleton_method(:create) { |**| :unavailable }
+    refused = start_hold(other)
+    assert_equal :pending_unavailable, refused.error
+    refute refused.response_headers.key?("Location")
+    assert_equal 1, calls
+  end
+
   def test_step_up_is_bound_to_verified_prior_grant
     result = admit(auth_request) { Endpoint::Decision.challenge(required_scopes: [WRITE]) }
     assert_equal 401, result.status
@@ -163,6 +303,21 @@ class FederatedResourceTest < Minitest::Test
   end
 
   private
+
+  def held_resource(store)
+    Endpoint.new(access_server: AS, **options, pending_store: store, resource_hold: true)
+  end
+
+  def start_hold(handler, body: nil)
+    request = sign(credential(kind: :person), method: body ? "POST" : "GET", body:)
+    admit(request, handler:) { Endpoint::Decision.hold(required_scopes: [READ]) }
+  end
+
+  def poll_hold(handler, target, wire:, invoke:, allowed: true)
+    request = sign(wire, target:)
+    policy = ->(_) { allowed ? Endpoint::Decision.allow(required_scopes: [READ]) : Endpoint::Decision.deny }
+    handler.poll_pending(authority: request.authority, target:, headers: request.headers, policy:, invoke:)
+  end
 
   def options
     {
@@ -195,14 +350,14 @@ class FederatedResourceTest < Minitest::Test
 
   def b64(bytes) = Base64.urlsafe_encode64(bytes, padding: false)
 
-  def credential(kind:, issuer: AS, ps: PS, dwk: "aauth-access.json", key: @access, kid: "as", scopes: READ)
+  def credential(kind:, issuer: AS, ps: PS, dwk: "aauth-access.json", key: @access, kid: "as", scopes: READ, jti: "#{kind}-id", ttl: 100)
     if kind == :person
       issuer, dwk, key, kid = PS, "aauth-person.json", @person, "ps"
     end
     header = {"typ" => "aa-#{kind}+jwt", "alg" => "Ed25519", "kid" => kid}
     body = {
-      "iss" => issuer, "aud" => RESOURCE, "sub" => SUBJECT, "dwk" => dwk, "jti" => "#{kind}-id",
-      "iat" => @now - 1, "exp" => @now + 100, "cnf" => {"jwk" => jwk(@agent, "agent")}
+      "iss" => issuer, "aud" => RESOURCE, "sub" => SUBJECT, "dwk" => dwk, "jti" => jti,
+      "iat" => @now - 1, "exp" => @now + ttl, "cnf" => {"jwk" => jwk(@agent, "agent")}
     }
     body.merge!("ps" => ps, "scope" => scopes) if kind == :auth
     input = [header, body].map { |value| b64(JSON.generate(value)) }.join(".")
@@ -212,9 +367,9 @@ class FederatedResourceTest < Minitest::Test
   def person_request = sign(credential(kind: :person))
   def auth_request(method: "GET", body: nil) = sign(credential(kind: :auth), method:, body:)
 
-  def sign(wire, method: "GET", body: nil)
-    signer = FixtureSigner.new(authority: "orders.example", private_key: @agent, agent_token: wire, clock: -> { @now })
-    signer.sign_request(method:, target: "/orders?limit=2", body:)
+  def sign(wire, method: "GET", body: nil, target: "/orders?limit=2", authority: "orders.example")
+    signer = FixtureSigner.new(authority:, private_key: @agent, agent_token: wire, clock: -> { @now })
+    signer.sign_request(method:, target:, body:)
   end
 
   def admit(request, handler: @handler, &policy)

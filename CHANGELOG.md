@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0 (unreleased)
+
+- Add opt-in Resource-held delivery to Federated Authorization. Keep the
+  original signed GET or JSON POST; use a signed GET to obtain the stored
+  result without resending the business POST.
+- Bind stored invocations to the original HTTPS authority, Resource, PS,
+  AS, person, Agent key and scope. Require a trusted atomic store and
+  recheck current host policy before execution or result disclosure.
+- Record the separate hosted Sidecat Go immediate-issuance read on the
+  published 0.8.0 Gem; it did not exercise hosted deferred behavior.
+
 ## 0.8.0 (2026-12-15)
 
 - Add opt-in draft-00 four-party Resource and Agent access, Person Server relay,

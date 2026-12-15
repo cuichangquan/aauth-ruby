@@ -5,10 +5,12 @@ require_relative "../lib/aauth/federated_authorization/agent"
 
 class FederatedAgentTest < Minitest::Test
   Agent = AAuth::FederatedAuthorization::Agent
+  DEFERRED_WIRE = File.expand_path("../research/federated_deferred_wire/responses.json", __dir__)
   FIXTURE = File.expand_path("../research/ps_authorization_wire/ps_authorization.json", __dir__)
 
   def setup
     @fixture = JSON.parse(File.read(FIXTURE))
+    @deferred = JSON.parse(File.read(DEFERRED_WIRE))
     @resource, @ps = @fixture.fetch("expected").values_at("audience", "issuer")
     @as = "https://access.example"
     @now, @tick = @fixture.fetch("now"), 100
@@ -21,10 +23,14 @@ class FederatedAgentTest < Minitest::Test
         {"issuer" => @as, "jwks_uri" => "#{@as}/keys", "auth_token_endpoint" => "#{@as}/token"},
       "#{@as}/keys" => {"keys" => [public_jwk(@as_key, "access-test")]}
     )
-    @app = Agent.new(person_server: @ps, access_server: @as, resource_id: @resource, request_origin: @resource,
-                     private_key: fixture_key("agent"), trusted_agent_providers: ["https://ap.example"],
-                     agent_token:, transport:, clock: -> { @now }, monotonic_clock: -> { @tick })
+    @app = new_agent
     @person = @app.person_credential(@go_ps_payload.fetch("presented_token"))
+  end
+
+  def new_agent(**options)
+    Agent.new(person_server: @ps, access_server: @as, resource_id: @resource, request_origin: @resource,
+                     private_key: fixture_key("agent"), trusted_agent_providers: ["https://ap.example"],
+                     agent_token:, transport:, clock: -> { @now }, monotonic_clock: -> { @tick }, **options)
   end
 
   def test_explicit_retry_preserves_the_signed_business_bytes_and_trusts_only_configured_as_role
@@ -73,6 +79,69 @@ class FederatedAgentTest < Minitest::Test
 
     same_attempt = attempt
     assert_equal :invalid_requirement, assert_raises(Agent::Error) { begin_exchange(same_attempt, status: 202) }.code
+  end
+
+  def test_federated_hold_polls_resource_with_as_grant_after_separate_ps_wait
+    @app = new_agent(resource_hold: true)
+    @person = @app.person_credential(@go_ps_payload.fetch("presented_token"))
+    original = attempt(method: "POST", body: "{\"query\":\"紅茶\"}")
+    exchange = begin_exchange(original, status: 202)
+    started = exchange.request
+    ps_wait = response(started, @ps, 202, {"Location" => "/waiting/ps", "Cache-Control" => "no-store"},
+                       '{"status":"pending"}')
+    assert_equal :pending, exchange.receive(response: ps_wait).state
+    @tick += 5
+    ps_get = exchange.poll_request
+    assert_equal ["GET", "ps.example", "/waiting/ps"], [ps_get.method, ps_get.authority, ps_get.target]
+    assert_equal started.headers.fetch("signature-key"), ps_get.headers.fetch("signature-key")
+    delivery = exchange.receive(response: success(ps_get)).delivery
+    assert_equal :held_resource, delivery.mode
+
+    first = delivery.next_attempt.request
+    assert_equal ["GET", original.request.authority, "/waiting/resource", nil],
+                 [first.method, first.authority, first.target, first.body]
+    assert_equal "sig=jwt;jwt=\"#{@grant}\"", first.headers.fetch("signature-key")
+    delivery.mark_poll_response_lost
+    assert_equal :poll_too_early, assert_raises(Agent::Error) { delivery.next_attempt }.code
+    @tick += 5
+    @now += 5
+    retry_poll = delivery.next_attempt.request
+    assert_equal [first.method, first.authority, first.target], [retry_poll.method, retry_poll.authority, retry_poll.target]
+    refute_equal first.headers.fetch("signature"), retry_poll.headers.fetch("signature")
+    backoff = delivery.receive(response: deferred_response(:backoff, retry_poll))
+    assert_equal [:backoff, 12], [backoff.state, backoff.retry_after]
+    @tick += 12
+    last = delivery.next_attempt.request
+    done = delivery.receive(response: deferred_response(:terminal, last))
+    assert_equal :resource_result, done.state
+    assert_equal '{"preview":"ready"}', done.response.body
+    assert_equal :not_pending, assert_raises(Agent::Error) { delivery.next_attempt }.code
+  end
+
+  def test_federated_hold_keeps_poll_boundary_on_new_requirement_or_location
+    @app = new_agent(resource_hold: true)
+    @person = @app.person_credential(@go_ps_payload.fetch("presented_token"))
+    challenge = -> { begin_exchange(attempt, status: 202) }
+
+    exchange = challenge.call
+    delivery = exchange.receive(response: success(exchange.request)).delivery
+    @tick += 5
+    original_poll = delivery.next_attempt.request
+    newer = response(original_poll, @resource, 401, {"AAuth-Requirement" => "requirement=person-token"}, nil)
+    step = delivery.receive(response: newer)
+    assert_equal :resource_requirement, step.state
+    assert_same original_poll, step.attempt.request
+    assert_equal :not_pending, assert_raises(Agent::Error) { delivery.next_attempt }.code
+
+    exchange = challenge.call
+    delivery = exchange.receive(response: success(exchange.request)).delivery
+    @tick += 5
+    original_poll = delivery.next_attempt.request
+    changed = response(original_poll, @resource, 202, {"Location" => "/unrelated", "Cache-Control" => "no-store"},
+                       '{"status":"pending"}')
+    step = delivery.receive(response: changed)
+    assert_equal [:error, :invalid_pending_response], [step.state, step.error]
+    assert_equal :not_pending, assert_raises(Agent::Error) { delivery.next_attempt }.code
   end
 
   def test_clarification_is_one_explicit_signed_ps_post_then_get
@@ -192,8 +261,18 @@ class FederatedAgentTest < Minitest::Test
   def begin_exchange(original, status: 401, interaction: false)
     @challenge = local_token(@go_ps_payload.fetch("resource_token"), fixture_key("resource"), {}, "aud" => @as)
     headers = {"AAuth-Requirement" => "requirement=auth-token; resource-token=\"#{@challenge}\""}
-    reply = response(original.request, @resource, status, headers, nil)
+    reply = if status == 202
+              deferred_response(:initial, original.request, extra_headers: headers)
+            else
+              response(original.request, @resource, status, headers, nil)
+            end
     @app.begin_authorization(attempt: original, response: reply, allowed_scopes: ["orders:read"], interaction:)
+  end
+
+  def deferred_response(state, request, extra_headers: {})
+    frame = @deferred.fetch(state.to_s)
+    body = JSON.generate(frame.fetch("body")) if frame["body"]
+    response(request, @resource, frame.fetch("status"), frame.fetch("headers").merge(extra_headers), body)
   end
 
   def clarification(request)

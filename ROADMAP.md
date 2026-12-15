@@ -22,12 +22,12 @@ used v0.7.0 and Sidecat's synthetic three-party read, on both Rubies. The
 
 ## Next action
 
-Qualify one documented external four-party sandbox against draft 00, starting
-with a synthetic read using the public Gem. Record the actual peer roles and
-versions and distinguish immediate issuance, deferred consent, and unsupported
-extensions. Do not infer hosted federation from the earlier three-party GET.
-[Design](docs/FEDERATED_AUTHORIZATION_DESIGN.md) ·
-[Guide](docs/FEDERATED_AUTHORIZATION_ACCESS.md) ·
+Finish v0.9.0 review and distribution checks for opt-in federated Resource
+hold. The [hosted v0.8.0 check](research/hosted_federation_080/README.md)
+verified immediate issuance and a synthetic GET on both Ruby versions; it did
+not verify hosted consent pending or Resource-held execution.
+[Deferred delivery design](docs/FEDERATED_DEFERRED_DELIVERY_DESIGN.md) ·
+[Existing access guide](docs/FEDERATED_AUTHORIZATION_ACCESS.md) ·
 [Go crossover](research/federated_interop/README.md).
 
 ## Completed P0 gate
@@ -55,6 +55,7 @@ extensions. Do not infer hosted federation from the earlier three-party GET.
 | v0.6.0 | P3 | Person Identity Access | Released and verified |
 | v0.7.0 | P3 | PS Authorization | Released and verified in controlled tests |
 | v0.8.0 | P3 | Bounded four-party Federated Authorization | Released; controlled Docker and Go verified |
+| v0.9.0 | P3 | Opt-in Resource-held federated invocation and signed GET result retrieval | Unreleased |
 | Later | P3 | Hosted four-party evidence and separate extensions | Planned |
 | v1.0.0 | — | Stable API after specification maturity and demonstrated interoperability | Future |
 

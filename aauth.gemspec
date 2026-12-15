@@ -18,6 +18,7 @@ Gem::Specification.new do |spec|
     docs/PERSON_IDENTITY_ACCESS.md docs/V0_6_0_PERSON_IDENTITY_ACCESS.md
     docs/PS_AUTHORIZATION_ACCESS.md docs/PS_AUTHORIZATION_DESIGN.md
     docs/FEDERATED_AUTHORIZATION_ACCESS.md docs/FEDERATED_AUTHORIZATION_DESIGN.md
+    docs/FEDERATED_DEFERRED_DELIVERY_DESIGN.md
     examples/federated_authorization/Dockerfile examples/federated_authorization/README.md
     examples/federated_authorization/check.rb examples/federated_authorization/local_tls.rb
     docs/V0_6_0_PERSON_IDENTITY_REVIEW.md docs/V0_6_0_PERSON_IDENTITY_FOUNDATION.md

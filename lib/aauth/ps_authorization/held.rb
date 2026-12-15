@@ -68,6 +68,40 @@ module AAuth
       end
     end
 
+    # The persisted four-party record is deliberately not interchangeable with
+    # the old three-party codec. Issuer in the base snapshot denotes the PS.
+    class FederatedPendingInvocation < PendingInvocation
+      PROFILE = "aauth-federated-hold-v1"
+      private_constant :PROFILE
+      attr_reader :access_server, :resource_id, :authority
+
+      def self.from_storage(row)
+        unless row.instance_of?(Hash) && row["profile"] == PROFILE
+          raise ArgumentError, "invalid stored federation profile"
+        end
+
+        base = PendingInvocation.from_storage(row.reject { |key, _| %w[profile access_server resource_id authority].include?(key) })
+        new(access_server: row["access_server"], resource_id: row["resource_id"], authority: row["authority"],
+            id: base.id, issuer: base.issuer, subject: base.subject, thumbprint: base.thumbprint,
+            scopes: base.scopes, method: base.method, target: base.target, body: base.body, expires_at: base.expires_at)
+      end
+
+      def initialize(access_server:, resource_id:, authority:, **fields)
+        unless IssuerKeys.valid_issuer?(access_server) && IssuerKeys.valid_issuer?(resource_id) &&
+               ![fields[:issuer], resource_id].include?(access_server) && authority.instance_of?(String) &&
+               authority == RequestPolicy.canonical_authority(authority)
+          raise ArgumentError, "invalid stored federation identities"
+        end
+
+        @access_server, @resource_id, @authority = access_server.b.freeze, resource_id.b.freeze, authority.b.freeze
+        super(**fields)
+      end
+
+      def to_storage
+        super.merge("profile" => PROFILE, "access_server" => access_server, "resource_id" => resource_id, "authority" => authority)
+      end
+    end
+
     # In-process reference adapter for controlled environments. Do not use it
     # for multiple web workers, production state, or durable business effects.
     # The host may replace it with a transactional implementation of these
@@ -184,21 +218,24 @@ module AAuth
         end
       end
 
-      def initialize(store:, prefix:, clock:)
+      def initialize(store:, prefix:, clock:, access_server: nil, resource_id: nil, authority: nil)
         unless %i[create read claim complete].all? { |method| store.respond_to?(method) } &&
                prefix.instance_of?(String) && %r{\A/[a-zA-Z0-9_-]{1,40}/\z}.match?(prefix)
           raise ArgumentError, "configure a pending store and a dedicated local polling path prefix"
         end
 
         @store, @prefix, @clock = store, prefix.dup.freeze, clock
+        @access_server, @resource_id, @authority = access_server, resource_id, authority
+        @snapshot = access_server ? FederatedPendingInvocation : PendingInvocation
         freeze
       end
 
       def create(proof:, evidence:, scopes:, expires_at:)
         handle = SecureRandom.hex(24).freeze
-        invocation = PendingInvocation.send(:new, id: handle, issuer: proof.ps, subject: proof.subject, thumbprint: proof.thumbprint,
-                                    scopes:, method: evidence.method, target: evidence.target, body: evidence.verified_body,
-                                    expires_at:)
+        federation = @access_server ? {access_server: @access_server, resource_id: @resource_id, authority: @authority} : {}
+        invocation = @snapshot.send(:new, id: handle, issuer: proof.ps, subject: proof.subject,
+                                    thumbprint: proof.thumbprint, scopes:, method: evidence.method,
+                                    target: evidence.target, body: evidence.verified_body, expires_at:, **federation)
         return unless @store.create(handle:, invocation:, now: @clock.call) == :created
 
         "#{@prefix}#{handle}".freeze
@@ -214,8 +251,8 @@ module AAuth
         handle = handle_for(target)
         return :gone unless handle
         invocation = @store.read(handle:, now: @clock.call)
-        return :gone unless invocation.instance_of?(PendingInvocation) && invocation.id == handle
-        return :denied unless proof.kind == :auth && proof.issuer == invocation.issuer &&
+        return :gone unless invocation.instance_of?(@snapshot) && invocation.id == handle
+        return :denied unless proof.kind == :auth && valid_issuer_binding?(proof, invocation) &&
           proof.subject == invocation.subject && proof.thumbprint == invocation.thumbprint &&
           (invocation.scopes - proof.scopes).empty?
 
@@ -242,6 +279,13 @@ module AAuth
       end
 
       private
+
+      def valid_issuer_binding?(proof, invocation)
+        return proof.issuer == invocation.issuer unless @access_server
+
+        proof.issuer == @access_server && invocation.access_server == @access_server &&
+          invocation.resource_id == @resource_id && invocation.authority == @authority && proof.ps == invocation.issuer
+      end
 
       # Once the host callback begins, never report that nothing happened.
       # Retain a tombstone when storage is available. Even if storage is
