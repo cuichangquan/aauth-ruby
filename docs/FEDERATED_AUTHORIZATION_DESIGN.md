@@ -3,7 +3,7 @@
 Status: design reviewed on 2026-12-15; not a claim of implementation or conformance.
 Baseline: Ruby v0.7.0, main `fa2f5a0`. Wire baseline:
 [OpenID AAuth draft 00](https://openid.net/specs/aauth-protocol-1_0-00.html)
-and [OpenID Signature Keys draft 00](https://openid.net/specs/signature-keys-1_0-00.html).
+and [OpenID Signature Keys draft 00](https://openid.net/specs/openid-signature-keys-1_0-00.html).
 Protocol HTML SHA-256 (2026-12-15):
 `90eeeb4b3e061a94e57c21a2df0115b71a443ead0e7f3d79970cb89651768b9e`.
 Use Ed25519 and explicit scopes. [Protocol #23](https://github.com/openid/aauth-protocol/pull/23),
@@ -22,7 +22,8 @@ silently discarding them. In signed token-request bodies, reject unsupported
 `account`, `login_hint`, `prompt` and caller-supplied `interaction` fields;
 use only the documented requirement responses for interaction. Do not infer
 account-wide or default-scope grants. Fail closed on an unsupported known
-authority-bearing claim, and do not infer identity from privacy attributes. No automatic business POST retry.
+authority-bearing claim, and do not infer identity from privacy attributes. No automatic business POST retry. Resource-held invocations are outside this
+four-party profile; this does not remove the separate v0.7 three-party mode.
 
 | Boundary | Wire rules and defensive constraints |
 | --- | --- |
@@ -137,8 +138,8 @@ The reviewer found no P0 and three P1 design gaps: atomic issuance and
 rechecking after deferred authorization, separation of PS-to-AS and
 Agent-to-PS continuations, and strict handling of unsupported authority fields
 and step-up issuer selection. Revised this document and independently
-re-reviewed all three: no design P0/P1 remains. This review authorizes no
-release and does not replace an implementation/wire review.
+re-reviewed all three: no design P0/P1 remains. This review does not by itself authorize a
+release. A later implementation review found a Resource Token freshness gap, corrected and re-reviewed without unresolved P0/P1 findings.
 
 ## Open review points
 

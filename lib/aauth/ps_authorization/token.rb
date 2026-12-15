@@ -15,7 +15,10 @@ module AAuth
       PROFILES = {
         person: ["aa-person+jwt", "aauth-person.json", %w[cnf].freeze, 3600].freeze,
         resource: ["aa-resource+jwt", "aauth-resource.json", %w[ps presented_jti agent_jkt scope].freeze, 300].freeze,
-        auth: ["aa-auth+jwt", "aauth-person.json", %w[ps cnf scope].freeze, 3600].freeze
+        auth: ["aa-auth+jwt", "aauth-person.json", %w[ps cnf scope].freeze, 3600].freeze,
+        federated_resource: ["aa-resource+jwt", "aauth-resource.json", %w[ps presented_jti agent_jkt scope].freeze, 300].freeze,
+        federated_auth: ["aa-auth+jwt", "aauth-access.json", %w[ps cnf scope].freeze, 3600].freeze,
+        federated_agent: ["aa-agent+jwt", "aauth-agent.json", %w[ps cnf].freeze, nil].freeze
       }.freeze
       MAX_BYTES = 8192
       MAX_TIME = (2**53) - 1
@@ -71,9 +74,13 @@ module AAuth
       private_constant :StrictObject, :Proof
 
       class << self
-        def verify(compact, kind:, issuer:, audience:, resolver:, clock:)
+        def verify(compact, kind:, issuer:, audience:, resolver:, clock:, person_server: nil)
           typ, dwk, extra, ttl = PROFILES.fetch(kind)
-          reject(:invalid_jwt) unless IssuerKeys.valid_issuer?(issuer) && IssuerKeys.valid_issuer?(audience)
+          agent = kind == :federated_agent
+          federated = %i[federated_resource federated_auth federated_agent].include?(kind)
+          reject(:invalid_jwt) unless IssuerKeys.valid_issuer?(issuer) &&
+            (agent ? audience.nil? : IssuerKeys.valid_issuer?(audience)) &&
+            (!federated || IssuerKeys.valid_issuer?(person_server))
           reject(:invalid_jwt) unless compact.instance_of?(String) && compact.bytesize.between?(1, MAX_BYTES)
 
           wire = compact.b.freeze
@@ -85,26 +92,32 @@ module AAuth
           header, claims = [head, payload].map { |part| decode_object(part) }
           reject(:invalid_jwt) unless (header.keys - %w[typ alg kid]).empty? &&
             header["typ"] == typ && identifier?(header["kid"]) && claims["dwk"] == dwk &&
-            claims["iss"] == issuer && claims["aud"] == audience && (claims.keys - COMMON - extra).empty?
+            claims["iss"] == issuer && (agent ? !claims.key?("aud") : claims["aud"] == audience) &&
+            (!federated || claims["ps"] == person_server) && (claims.keys - COMMON - extra).empty?
           reject(:unsupported_algorithm) unless header["alg"] == "Ed25519"
 
           signature = decode(signature, :invalid_jwt)
           reject(:invalid_jwt) unless signature.bytesize == 64
           reject(:invalid_jwt) unless identifier?(claims["sub"]) && identifier?(claims["jti"])
+          if agent
+            domain = Regexp.escape(issuer.delete_prefix("https://"))
+            reject(:invalid_jwt) unless /\Aaauth:[A-Za-z0-9_.+\-]{1,255}@#{domain}\z/.match?(claims["sub"])
+          end
           issued, expires, not_before = claims.values_at("iat", "exp", "nbf")
           timestamp = now(clock)
           reject(:invalid_jwt) unless epoch?(issued) && epoch?(expires) &&
-            (expires - issued).between?(1, ttl) &&
+            expires > issued && (!ttl || expires - issued <= ttl) &&
             (!claims.key?("nbf") || (epoch?(not_before) && not_before < expires))
           reject(:clock_skew) if issued > timestamp + CLOCK_WINDOW
           check_time(expires, not_before, timestamp)
 
-          key, key_id, thumbprint, scopes = extract_kind(kind, claims, issuer, audience)
+          key, key_id, thumbprint, scopes = extract_kind(kind, claims, issuer, audience, person_server)
           signing_key = resolve(resolver, issuer, header.fetch("kid"))
           reject(:invalid_jwt) unless signing_key.verify(nil, signature, "#{head}.#{payload}")
 
           check_time(expires, not_before, now(clock))
-          Proof.send(:new, kind:, claims:, key:, key_id:, thumbprint:, scopes:)
+          proof_kind = {federated_resource: :resource, federated_auth: :auth, federated_agent: :agent}.fetch(kind, kind)
+          Proof.send(:new, kind: proof_kind, claims:, key:, key_id:, thumbprint:, scopes:)
         rescue JSON::ParserError, OpenSSL::OpenSSLError
           reject(:invalid_jwt)
         end
@@ -159,6 +172,40 @@ module AAuth
           true
         end
 
+        def federation_issuer(compact)
+          reject(:invalid_jwt) unless compact.instance_of?(String) && compact.bytesize.between?(1, MAX_BYTES)
+          parts = compact.b.freeze.split(".", -1)
+          reject(:invalid_jwt) unless parts.size == 3
+          candidate = decode_object(parts[1])["iss"]
+          reject(:invalid_jwt) unless IssuerKeys.valid_issuer?(candidate)
+          candidate
+        rescue JSON::ParserError
+          reject(:invalid_jwt)
+        end
+
+        def bind_federated_presentation(challenge, presented, person_server:, access_server:)
+          reject(:invalid_resource_token) unless challenge.instance_of?(Proof) &&
+            presented.instance_of?(Proof) && challenge.kind == :resource &&
+            ((presented.kind == :person && presented.issuer == person_server) ||
+             (presented.kind == :auth && presented.issuer == access_server)) &&
+            challenge.issuer == presented.audience && challenge.audience == access_server &&
+            challenge.ps == person_server && presented.ps == person_server &&
+            challenge.subject == presented.subject && challenge.presented_jti == presented.jti &&
+            challenge.thumbprint == presented.thumbprint
+          true
+        end
+
+        def bind_federated_grant(grant, challenge:, presented:, agent_expires_at:, person_server:, access_server:)
+          bind_federated_presentation(challenge, presented, person_server:, access_server:)
+          reject(:invalid_grant) unless grant.instance_of?(Proof) && grant.kind == :auth &&
+            grant.issuer == access_server && grant.ps == person_server &&
+            grant.audience == challenge.issuer && grant.subject == challenge.subject &&
+            grant.thumbprint == challenge.thumbprint && epoch?(agent_expires_at) &&
+            grant.expires_at <= agent_expires_at && grant.expires_at <= presented.expires_at &&
+            (grant.scopes - challenge.scopes).empty?
+          true
+        end
+
         def recheck(proof, clock:)
           check_time(proof.expires_at, proof.not_before, now(clock))
         end
@@ -183,9 +230,9 @@ module AAuth
           reject(:key_unavailable)
         end
 
-        def extract_kind(kind, claims, issuer, audience)
-          if kind == :resource
-            reject(:invalid_jwt) unless claims["ps"] == audience && identifier?(claims["presented_jti"])
+        def extract_kind(kind, claims, issuer, audience, person_server)
+          if %i[resource federated_resource].include?(kind)
+            reject(:invalid_jwt) unless claims["ps"] == (kind == :resource ? audience : person_server) && identifier?(claims["presented_jti"])
             raw = decode(claims["agent_jkt"], :invalid_key)
             reject(:invalid_key) unless raw.bytesize == 32
 
@@ -198,7 +245,7 @@ module AAuth
           key, x = ed_key(jwk)
           canonical = JSON.generate("crv" => "Ed25519", "kty" => "OKP", "x" => x)
           [key, jwk["kid"], Base64.urlsafe_encode64(OpenSSL::Digest::SHA256.digest(canonical), padding: false),
-           kind == :auth ? scope_list(claims["scope"]) : [].freeze]
+           %i[auth federated_auth].include?(kind) ? scope_list(claims["scope"]) : [].freeze]
         end
 
         def ed_key(jwk)

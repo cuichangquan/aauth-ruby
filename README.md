@@ -7,7 +7,16 @@ An independent Ruby SDK for receiving signed agent requests under
 **Your application decides what that identity may do.**
 
 **Release status:** v0.7.0 is published on RubyGems and its package bytes are verified.
-The public-registry examples and Gemfile below use v0.7.0.
+The public-registry examples and Gemfile below use v0.7.0. v0.8.0 is a release candidate.
+
+## Federated Authorization Access (v0.8.0 candidate)
+
+Add an explicitly trusted Access Server between the Person Server and the
+Resource policy. See the [integration guide](docs/FEDERATED_AUTHORIZATION_ACCESS.md)
+and [four-role Docker example](examples/federated_authorization/README.md).
+The existing three-party API is unchanged. Our
+[hosted v0.7.0 check](research/hosted_ps_070/README.md) is a separate,
+read-only three-party result, not a hosted federation test.
 
 ## PS Authorization Access
 

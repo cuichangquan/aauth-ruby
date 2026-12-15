@@ -1,6 +1,6 @@
 # Three-party PS Authorization Access
 
-v0.7.0 candidate; not available from RubyGems until published. The core remains
+Introduced in [v0.7.0](https://rubygems.org/gems/aauth/versions/0.7.0). The core remains
 framework-independent. This is a bounded draft-00 Ed25519 HTTPS GET/JSON POST
 profile. Read the [design and verification plan](PS_AUTHORIZATION_DESIGN.md)
 and run the [controlled Rails example](../examples/ps_authorization_rails/README.md).

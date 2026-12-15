@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0 (unreleased)
+
+- Add opt-in draft-00 four-party Resource and Agent access, Person Server relay,
+  and Access Server proof and issuance primitives for Ed25519 HTTPS.
+- Bind requested scope, exact Resource, directed person, Agent key and upstream
+  lifetimes across the exchange. Keep the application decision and durable
+  consent/revocation/issuance state with the Host.
+- Add explicit deferred and payment-required handoff handling without automatic
+  business POST resend or payment, plus a synthetic Docker HTTPS demo and
+  independent Sidecat Go crossover.
+- Record the separate hosted v0.7.0 immediate read check. No hosted federation,
+  payment execution or production consent store is claimed.
+
 ## 0.7.0 (2026-12-14)
 
 - Add opt-in three-party PS Authorization for Ed25519 HTTPS GET and JSON POST.
