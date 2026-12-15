@@ -56,7 +56,8 @@ hosted federation from the earlier three-party GET.
 | v0.5.0 | P3 | Resource-Managed Access | Released and verified |
 | v0.6.0 | P3 | Person Identity Access | Released and verified |
 | v0.7.0 | P3 | PS Authorization | Released and verified in controlled tests |
-| v0.8.0+ | P3 | Federated Authorization and relevant extensions | Planned |
+| v0.8.0 | P3 | Bounded four-party Federated Authorization | Release candidate |
+| Later | P3 | Hosted four-party evidence and separate extensions | Planned |
 | v1.0.0 | — | Stable API after specification maturity and demonstrated interoperability | Future |
 
 ## Priority backlog

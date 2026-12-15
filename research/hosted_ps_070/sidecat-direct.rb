@@ -14,7 +14,6 @@ PS = "https://ps.aauth.sidecat.dev"
 RS = "https://rs.aauth.sidecat.dev"
 META = {AP => "aauth-agent.json", PS => "aauth-person.json", RS => "aauth-resource.json"}.freeze
 LIMIT = 16_384
-PROXY = ENV["AAUTH_SIDECAT_PROXY"] == "1"
 raise "explicit synthetic sandbox opt-in required" unless ARGV == ["--public-sandbox"]
 raise "untrusted TLS debug setting" if ENV["SSLKEYLOGFILE"]
 
@@ -28,7 +27,7 @@ end
 def call(origin, target, method, headers: {}, body: nil)
   raise "fixed sandbox endpoint required" unless url_allowed?(origin, target, method)
   uri = URI(origin)
-  http = Net::HTTP.new(uri.host, 443, PROXY ? :ENV : nil)
+  http = Net::HTTP.new(uri.host, 443, nil)
   http.use_ssl = true
   http.verify_mode = OpenSSL::SSL::VERIFY_PEER
   http.verify_hostname = true
@@ -87,7 +86,6 @@ end
 
 stage = "metadata"
 begin
-  cache = {}
   META.each do |origin, file|
     targets = ["/.well-known/#{file}", "/.well-known/jwks.json"]
     targets.each do |target|
@@ -104,14 +102,9 @@ begin
           raise "unexpected resource scope" unless dto.fetch("scope_descriptions").keys == ["read"]
         end
       end
-      cache[origin + target] = AAuth::IssuerKeys::Response.new(body: body, cache_control: headers["cache-control"]&.first,
-                             expires: headers["expires"]&.first, age: headers["age"]&.first)
     end
   end
-  puts "AP/PS/Resource public discovery and JWKS: HTTP 200 with expected profile (#{PROXY ? "proxy" : "direct"})"
-  # Proxy-only fixtures must not change SDK network policy: use exact HTTPS
-  # metadata fetched above, no redirects or fallback to caller-supplied keys.
-  transport = PROXY ? ->(url) { cache.fetch(url) } : nil
+  puts "AP/PS/Resource public discovery and JWKS: HTTP 200 with expected profile (direct)"
   stage = "bootstrap"
   durable, ephemeral = Array.new(2) { OpenSSL::PKey.generate_key("ED25519") }
   pub = jwk(durable)
@@ -126,7 +119,7 @@ begin
   agent_token = bootstrap("/bootstrap/refresh", ephemeral, %(jkt-jwt;jwt="#{delegation}"), JSON.generate(ps: PS), 200).fetch("agent_token")
   stage = "person-credential"
   agent = AAuth::PersonIdentity::Agent.new(person_server: PS, private_key: ephemeral,
-    agent_token: agent_token, trusted_agent_providers: [AP], resources: {RS => RS}, transport: transport)
+    agent_token: agent_token, trusted_agent_providers: [AP], resources: {RS => RS})
   person = agent.begin_acquisition(resource_id: RS)
   acquired = person.receive(response: send_signed(person.request, 200))
   unless acquired.state == :complete

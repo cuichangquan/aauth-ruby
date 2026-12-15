@@ -23,7 +23,7 @@ First confirm the operator still documents this synthetic path and that your net
 for version in 3.4.13 4.0.10; do
   docker run --rm --pull=never --cap-drop=ALL --security-opt=no-new-privileges -i \
     "ruby:$version-bookworm" sh -ec '
-    unset HTTPS_PROXY HTTP_PROXY ALL_PROXY https_proxy http_proxy all_proxy RUBYOPT RUBYLIB SSLKEYLOGFILE AAUTH_SIDECAT_PROXY
+    unset HTTPS_PROXY HTTP_PROXY ALL_PROXY https_proxy http_proxy all_proxy RUBYOPT RUBYLIB SSLKEYLOGFILE
     cd /tmp
     gem fetch aauth -v 0.7.0 --clear-sources --source https://rubygems.org
     echo "42725ddd2d3cd68f98174a47d544f2cb4328ff40b5996d5820eac463042e46f6  aauth-0.7.0.gem" | sha256sum -c -
@@ -32,4 +32,4 @@ for version in 3.4.13 4.0.10; do
 done
 ```
 
-The historical probe used default discovery for both PASS results. Its dormant diagnostics transport was never used and can be omitted before publishing the helper, provided the documented standard execution is retained.
+The historical probe used default discovery for both PASS results. The dormant diagnostics transport was removed from this copy; the documented standard execution path is unchanged.

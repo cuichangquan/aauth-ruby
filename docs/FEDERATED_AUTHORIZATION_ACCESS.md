@@ -19,8 +19,7 @@ and expected HTTPS origin out of band. AS JWKS comes from
 `/.well-known/aauth-access.json`; PS, AP and Resource keys come from their
 own role metadata. Never add another trust origin from a JWT or Location.
 
-- **Resource:** `AAuth::FederatedAuthorization::Resource# Time` is not a
-  framework dependency. Instantiate the Resource with its own signing key,
+- **Resource:** `AAuth::FederatedAuthorization::Resource` is framework-independent. Instantiate the Resource with its own signing key,
   published scope descriptions, trusted PS and `access_server:`. Pass the
   exact method, authority, target, singleton headers and raw body to
   `admit_request`. Return a typed `Decision.challenge`, `allow` or `deny`
