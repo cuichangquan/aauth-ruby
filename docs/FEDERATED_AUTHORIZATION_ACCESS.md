@@ -1,6 +1,6 @@
 # Federated Authorization Access (four-party)
 
-Introduced in v0.8.0. An Agent signs a request to a Resource; the Resource
+Introduced in [v0.8.0](https://rubygems.org/gems/aauth/versions/0.8.0). An Agent signs a request to a Resource; the Resource
 asks for an Auth Token; the Person Server (PS) verifies the request and
 delegates the scoped decision to an Access Server (AS). The AS issues the Auth
 Token, the PS checks it, and the Agent uses it to sign a new Resource request.
