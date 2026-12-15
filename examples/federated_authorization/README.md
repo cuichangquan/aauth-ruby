@@ -31,7 +31,7 @@ of default production DNS egress. Consent, issuance and replay stores are
 throwaway in-process fixtures. The simulated clock advances test time without
 changing your system time. Nothing listens on an external interface.
 
-## Reproduce from RubyGems after v0.8.0 is published
+## Reproduce from RubyGems
 
 From the repository root (use the matching revision of the examples):
 

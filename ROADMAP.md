@@ -10,24 +10,22 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Current baseline
 
-[v0.7.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.7.0) is
-[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.7.0).
-The published bytes match the reviewed build
-(`42725ddd2d3cd68f98174a47d544f2cb4328ff40b5996d5820eac463042e46f6`).
-[Public archive checks](https://github.com/cuichangquan/aauth-ruby/actions/runs/49201561007)
-cover clean Docker installs, controlled Rails HTTPS on Ruby 3.4.13 and 4.0.10,
-and the pinned external Go wire subset. The separate [hosted Person Server check](research/hosted_ps_070/README.md)
-used unmodified v0.7.0 and Sidecat's public synthetic three-party read on both
-Rubies. The [external v0.4.0 result](research/external_040/README.md) covers
-hosted Agent Identity GET only.
+[v0.8.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.8.0) is
+[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.8.0).
+The published Gem matches the reviewed build at `0485bd7` (SHA-256
+`2c84c3d8b9a55d3e012fd7f950e25acb85cb6338621b11d68a87ba627b972d79`).
+See the [Docker and Go evidence](https://github.com/cuichangquan/aauth-ruby/actions/runs/49462636748)
+and the [public archive run](https://github.com/cuichangquan/aauth-ruby/actions/runs/49465272408).
+The separate [hosted Person Server check](research/hosted_ps_070/README.md)
+used v0.7.0 and Sidecat's synthetic three-party read, on both Rubies. The
+[external v0.4.0 result](research/external_040/README.md) covers Agent Identity GET only.
 
 ## Next action
 
-Gate the v0.8.0 release on the reviewed four-party profile, full CI and exact
-candidate archive on Ruby 3.4 and 4.0. After publication verify the public
-Gem bytes and rerun the packaged demo. Then qualify a documented external
-four-party sandbox and compare its exact PS-to-AS profile; do not infer
-hosted federation from the earlier three-party GET.
+Qualify one documented external four-party sandbox against draft 00, starting
+with a synthetic read using the public Gem. Record the actual peer roles and
+versions and distinguish immediate issuance, deferred consent, and unsupported
+extensions. Do not infer hosted federation from the earlier three-party GET.
 [Design](docs/FEDERATED_AUTHORIZATION_DESIGN.md) ·
 [Guide](docs/FEDERATED_AUTHORIZATION_ACCESS.md) ·
 [Go crossover](research/federated_interop/README.md).
@@ -56,7 +54,7 @@ hosted federation from the earlier three-party GET.
 | v0.5.0 | P3 | Resource-Managed Access | Released and verified |
 | v0.6.0 | P3 | Person Identity Access | Released and verified |
 | v0.7.0 | P3 | PS Authorization | Released and verified in controlled tests |
-| v0.8.0 | P3 | Bounded four-party Federated Authorization | Release candidate |
+| v0.8.0 | P3 | Bounded four-party Federated Authorization | Released; controlled Docker and Go verified |
 | Later | P3 | Hosted four-party evidence and separate extensions | Planned |
 | v1.0.0 | — | Stable API after specification maturity and demonstrated interoperability | Future |
 

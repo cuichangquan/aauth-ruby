@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.0 (unreleased)
+## 0.8.0 (2026-12-15)
 
 - Add opt-in draft-00 four-party Resource and Agent access, Person Server relay,
   and Access Server proof and issuance primitives for Ed25519 HTTPS.
