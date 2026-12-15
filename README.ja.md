@@ -7,7 +7,14 @@ RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元�
 操作を許可するかはアプリが判断します。**
 
 **公開状況：** v0.7.0をRubyGemsで公開し、配布物を照合しました。
-下記のGemfileと公開Gemを使う既存デモはv0.7.0を指定します。
+下記のGemfileと公開Gemを使う既存デモはv0.7.0を指定します。v0.8.0は公開前の候補です。
+
+## Federated Authorization Access（v0.8.0候補）
+
+Person Serverから、事前に信頼先として設定したAccess Serverへ認可を委譲できます。
+[導入ガイド](docs/FEDERATED_AUTHORIZATION_ACCESS.md)と[4者間Dockerデモ](examples/federated_authorization/README.md)を参照してください。
+既存の3者間APIは変更していません。[公開v0.7.0と外部Person Serverの検証](research/hosted_ps_070/README.md)は、
+3者間の読み取りに限り、4者間の公開環境での検証とは別です。
 
 ## PS Authorization Access
 

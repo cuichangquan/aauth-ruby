@@ -192,6 +192,7 @@ module AAuth
         @ps_keys = Discovery.new(trusted_person_servers: [@server], transport:, monotonic_clock:, fetch_budget: @budget)
         @resource_keys = Discovery.new(trusted_person_servers: [@resource], resource_metadata: true, transport:,
                                        monotonic_clock:, fetch_budget: @budget)
+        initialize_profile(transport)
         freeze
       rescue Signer::Error => error
         fail_with(error.code)
@@ -245,7 +246,7 @@ module AAuth
         fail_with(:invalid_capability) unless interaction.equal?(true) || interaction.equal?(false)
         match_response(response, attempt.request, @origin)
         fail_with(:payment_not_supported) if response.status == 402
-        fail_with(:invalid_requirement) unless [401, 202].include?(response.status) && !has_field?(response, "aauth-access")
+        fail_with(:invalid_requirement) unless resource_challenge_status?(response.status) && !has_field?(response, "aauth-access")
         raw = field(response, "aauth-requirement")
         match = CHALLENGE.match(raw) if raw
         fail_with(:invalid_requirement) unless match
@@ -255,7 +256,7 @@ module AAuth
         presented = check_credential(credential)
         compact = token_wire(match[1])
         resource_token = verify(compact, :resource)
-        Token.bind_presentation(resource_token, presented)
+        bind_presentation(resource_token, presented)
         allowed = scope_array(allowed_scopes)
         fail_with(:scope_not_allowed) unless (resource_token.scopes - allowed).empty?
         hold = nil
@@ -271,7 +272,7 @@ module AAuth
         payload = {"resource_token" => compact, "presented_token" => credential.send(:compact)}
         payload["capabilities"] = ["interaction"] if interaction
         request = ps_request(method: "POST", target:, body: JSON.generate(payload))
-        Exchange.send(:new, agent: self, attempt:, request:, resource_token:, presented:, interaction:, hold:)
+        exchange_class.send(:new, agent: self, attempt:, request:, resource_token:, presented:, interaction:, hold:)
       rescue Token::Rejected, Signer::Error, ResourceManaged::Response::Error => error
         fail_with(error.code)
       rescue Discovery::Unavailable
@@ -296,7 +297,22 @@ module AAuth
                                       monotonic_clock: @monotonic_clock, fetch_budget: @budget)
         @resource_keys = Discovery.new(trusted_person_servers: [@resource], resource_metadata: true, transport:,
                                        monotonic_clock: @monotonic_clock, fetch_budget: @budget)
+        initialize_profile(transport)
         freeze
+      end
+
+      def initialize_profile(_transport); end
+
+      def resource_challenge_status?(status) = [401, 202].include?(status)
+
+      def exchange_class = Exchange
+
+      def bind_presentation(challenge, presented)
+        Token.bind_presentation(challenge, presented)
+      end
+
+      def bind_grant(grant, challenge:, presented:)
+        Token.bind_grant(grant, challenge:, presented:, agent_expires_at: @agent_expires)
       end
 
       def ps_request(method:, target:, body: nil)
@@ -410,7 +426,7 @@ module AAuth
 
         wire = token_wire(object(response.body)["auth_token"])
         grant = verify(wire, :auth)
-        Token.bind_grant(grant, challenge:, presented:, agent_expires_at: @agent_expires)
+        bind_grant(grant, challenge:, presented:)
         verify_exchange_time(challenge, presented)
         Token.recheck(grant, clock: method(:epoch))
         credential(wire, grant)
@@ -462,19 +478,9 @@ module AAuth
             end
             @agent.send(:fail_with, :invalid_pending_response) if response.status == 202 && !@agent.send(:has_field?, response, "location")
             @agent.send(:fail_with, :invalid_response) if @agent.send(:has_field?, response, "aauth-access")
-            wire = ResourceManaged::Response.parse(origin: @agent.send(:server), request_target: sent.target,
-                                                   status: response.status, headers: response.headers, body: response.body,
-                                                   prior_interval: sent.method == "GET" ? @interval : nil)
-            if wire.pending?
-              if wire.state == :interaction && !@interaction
-                return @agent.send(:step, :unsupported, error: :interaction_not_enabled)
-              end
-              @eligible = @agent.send(:tick) + wire.retry_after
-              @agent.send(:fail_with, :expired_acquisition) if @eligible >= @deadline
-              @poll_target, @interval = wire.poll_target, wire.retry_after
-              return @agent.send(:step, wire.state, retry_after: @interval, interaction_url: wire.interaction_url,
-                                 interaction_code: wire.interaction_code)
-            end
+            wire = read_wait(response, sent)
+            return wait_step(wire) if wire.pending?
+
             state = %i[denied expired gone unavailable].include?(wire.state) ? wire.state : :error
             @agent.send(:step, state, error: wire.error || :no_auth_token)
           end
@@ -490,6 +496,7 @@ module AAuth
           @lock.synchronize do
             @agent.send(:fail_with, :not_pending) unless @poll_target && !@request
             check_time
+            check_poll_allowed
             @agent.send(:fail_with, :poll_too_early) if @agent.send(:tick) < @eligible
 
             @request = @agent.send(:ps_request, method: "GET", target: @poll_target)
@@ -499,6 +506,25 @@ module AAuth
         end
 
         private
+
+        def read_wait(response, sent)
+          ResourceManaged::Response.parse(origin: @agent.send(:server), request_target: sent.target,
+                                          status: response.status, headers: response.headers, body: response.body,
+                                          prior_interval: sent.method == "GET" ? @interval : nil)
+        end
+
+        def wait_step(wire)
+          if wire.state == :interaction && !@interaction
+            return @agent.send(:step, :unsupported, error: :interaction_not_enabled)
+          end
+          @eligible = @agent.send(:tick) + wire.retry_after
+          @agent.send(:fail_with, :expired_acquisition) if @eligible >= @deadline
+          @poll_target, @interval = wire.poll_target, wire.retry_after
+          @agent.send(:step, wire.state, retry_after: @interval, interaction_url: wire.interaction_url,
+                      interaction_code: wire.interaction_code)
+        end
+
+        def check_poll_allowed; end
 
         def check_time
           @agent.send(:fail_with, :expired_acquisition) if @agent.send(:tick) >= @deadline

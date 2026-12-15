@@ -35,6 +35,18 @@ Dir.mktmpdir("aauth-package-check") do |dir|
       abort "packaged PS Authorization content mismatch: #{path}" unless read.call(path) == File.read(path, encoding: "UTF-8")
     end
   end
+  if Gem::Version.new(candidate) >= Gem::Version.new("0.8.0")
+    federation = Dir.glob("lib/aauth/federated_authorization/*.rb") + %w[
+      docs/FEDERATED_AUTHORIZATION_ACCESS.md docs/FEDERATED_AUTHORIZATION_DESIGN.md
+      examples/federated_authorization/Dockerfile examples/federated_authorization/README.md
+      examples/federated_authorization/check.rb examples/federated_authorization/local_tls.rb
+    ]
+    federation.each do |path|
+      abort "packaged federation content mismatch: #{path}" unless read.call(path) == File.read(path, encoding: "UTF-8")
+    end
+    dependencies = package.spec.runtime_dependencies.map { |d| [d.name, d.requirement.to_s] }.sort
+    abort "unexpected runtime dependencies" unless dependencies == [["base64", "~> 0.3.0"], ["fast-sfv", "~> 0.2.1"]]
+  end
   version_source = read.call("lib/aauth/version.rb")
   abort "source version mismatch" unless version_source.include?("VERSION = \"#{candidate}\"")
   changelog = read.call("CHANGELOG.md")

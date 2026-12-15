@@ -74,14 +74,25 @@ module AAuth
           raise ArgumentError, "configure a trusted revocation callback and valid clock/POST options"
         end
 
+        access_server = federation_access_server
+        if access_server && (pending_store || pending_path_prefix != "/pending/")
+          raise ArgumentError, "Resource-held invocation is not supported for federation"
+        end
+
         @scope_descriptions = registry(scope_descriptions)
+        if access_server
+          fetch_budget ||= PersonIdentity::Discovery::FetchBudget.new(
+            monotonic_clock || -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+          )
+          access_resolver = federation_access_resolver(access_server, transport:, monotonic_clock:, fetch_budget:)
+        end
         discovery = PersonIdentity::Discovery.new(trusted_person_servers: [person_server], transport:,
                                                     monotonic_clock:, fetch_budget:)
         @engine = Admission.new(resource_id: resource_id.dup.freeze, person_server: person_server.dup.freeze,
                                 authority: authority.freeze, scope_names: @scope_descriptions.keys.freeze,
                                 signing_key:, key_id: key_id.dup.freeze, revocation:, post:, clock:,
                                 observation_max_age:, resolver: discovery.method(:resolve), pending_store:,
-                                pending_path_prefix:)
+                                pending_path_prefix:, access_server:, access_resolver:)
         freeze
       end
       attr_reader :scope_descriptions
@@ -104,6 +115,9 @@ module AAuth
       end
 
       private
+
+      # Only the explicit four-party entry point overrides this private hook.
+      def federation_access_server = nil
 
       def registry(value)
         reserved_identity = %w[openid profile email address phone offline_access groups roles tenant]
@@ -129,11 +143,13 @@ module AAuth
         private_constant :ReplayInput
 
         def initialize(resource_id:, person_server:, authority:, scope_names:, signing_key:, key_id:,
-                       revocation:, post:, clock:, observation_max_age:, resolver:, pending_store:, pending_path_prefix:)
+                       revocation:, post:, clock:, observation_max_age:, resolver:, pending_store:, pending_path_prefix:,
+                       access_server:, access_resolver:)
           @resource_id, @person_server, @authority, @scope_names = resource_id, person_server, authority, scope_names
           @signing_key, @key_id, @revocation = signing_key, key_id, revocation
           @post, @clock = post, clock || -> { Time.now }
           @observation_max_age, @resolver = observation_max_age, resolver
+          @access_server, @access_resolver = access_server, access_resolver
           @replay = PostReplayGate.new(store: post.replay_store, namespace: post.replay_namespace) if post
           @held = Held.new(store: pending_store, prefix: pending_path_prefix, clock: method(:now)) if pending_store
           freeze
@@ -170,8 +186,7 @@ module AAuth
           return person_required if kind == :agent
 
           integrity = snapshot&.check_body_integrity
-          proof = Token.verify(compact, kind:, issuer: @person_server, audience: @resource_id,
-                              resolver: @resolver, clock: @clock)
+          proof = verify_credential(compact, kind)
           values = signature_values(method, @authority, path, query, fields)
           values = values.merge(integrity.component_values) if integrity
           verify_signature_bytes(input, signature, values, proof.key, proof.key_id)
@@ -201,6 +216,8 @@ module AAuth
             return result(status: 200, evidence:)
           end
 
+          return fail_result(:pending_unavailable) if decision.kind == :hold && @access_server
+
           check_current(proof, input.params)
           challenge = issue(proof, scopes, now.to_i)
           # Signing can cross an expiry/observation boundary. No challenge
@@ -228,6 +245,18 @@ module AAuth
         end
 
         private
+
+        def verify_credential(compact, kind)
+          if kind == :auth && @access_server
+            proof = Token.verify(compact, kind: :federated_auth, issuer: @access_server, audience: @resource_id,
+                                 person_server: @person_server, resolver: @access_resolver, clock: @clock)
+            reject(:invalid_scope) unless (proof.scopes - @scope_names).empty?
+            proof
+          else
+            Token.verify(compact, kind:, issuer: @person_server, audience: @resource_id,
+                         resolver: @resolver, clock: @clock)
+          end
+        end
 
         def handle_poll(proof, signature_params, target, policy, host)
           return fail_result(:forbidden) unless proof.kind == :auth
@@ -305,7 +334,7 @@ module AAuth
           expires = [at + 300, proof.expires_at].min
           reject(:expired_jwt) unless expires > at
           protected = b64(JSON.generate("typ" => "aa-resource+jwt", "alg" => "Ed25519", "kid" => @key_id))
-          claims = b64(JSON.generate("iss" => @resource_id, "dwk" => "aauth-resource.json", "aud" => proof.ps,
+          claims = b64(JSON.generate("iss" => @resource_id, "dwk" => "aauth-resource.json", "aud" => @access_server || proof.ps,
                                      "ps" => proof.ps, "sub" => proof.subject, "presented_jti" => proof.jti,
                                      "agent_jkt" => proof.thumbprint, "scope" => scopes.join(" "), "iat" => at,
                                      "exp" => expires, "jti" => SecureRandom.hex(24)))

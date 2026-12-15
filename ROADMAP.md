@@ -1,6 +1,6 @@
 # Development Roadmap
 
-Last updated: 2026-12-14
+Last updated: 2026-12-15
 
 ## Goal
 
@@ -16,20 +16,21 @@ The published bytes match the reviewed build
 (`42725ddd2d3cd68f98174a47d544f2cb4328ff40b5996d5820eac463042e46f6`).
 [Public archive checks](https://github.com/cuichangquan/aauth-ruby/actions/runs/49201561007)
 cover clean Docker installs, controlled Rails HTTPS on Ruby 3.4.13 and 4.0.10,
-and the pinned external Go wire subset. Hosted Person Server interoperability
-is not verified. The [external v0.4.0 result](research/external_040/README.md)
-covers hosted Agent Identity GET only.
+and the pinned external Go wire subset. The separate [hosted Person Server check](research/hosted_ps_070/README.md)
+used unmodified v0.7.0 and Sidecat's public synthetic three-party read on both
+Rubies. The [external v0.4.0 result](research/external_040/README.md) covers
+hosted Agent Identity GET only.
 
 ## Next action
 
-Assess published draft-00 compatibility with a documented hosted Person Server
-test fixture. If compatible and authorized, verify one synthetic, read-only GET
-from the published Gem. Record the exact peer profile and keep immediate issuance
-separate from deferred consent and held Resource processing. This is an
-interoperability check, not a claim of federation or production readiness.
-[PS Authorization design](docs/PS_AUTHORIZATION_DESIGN.md) ·
-[usage](docs/PS_AUTHORIZATION_ACCESS.md) ·
-[independent wire fixture](research/ps_authorization_wire/README.md).
+Gate the v0.8.0 release on the reviewed four-party profile, full CI and exact
+candidate archive on Ruby 3.4 and 4.0. After publication verify the public
+Gem bytes and rerun the packaged demo. Then qualify a documented external
+four-party sandbox and compare its exact PS-to-AS profile; do not infer
+hosted federation from the earlier three-party GET.
+[Design](docs/FEDERATED_AUTHORIZATION_DESIGN.md) ·
+[Guide](docs/FEDERATED_AUTHORIZATION_ACCESS.md) ·
+[Go crossover](research/federated_interop/README.md).
 
 ## Completed P0 gate
 

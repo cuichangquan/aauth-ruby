@@ -1,6 +1,6 @@
 # PS Authorization Access (three-party) — v0.7 design
 
-Status: proposed; implementation, interoperability and release are not yet verified.
+Historical design for v0.7.0. See the [release](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.7.0) and [bounded hosted test](../research/hosted_ps_070/README.md).
 SDK baseline: `72fe9d0859a08d3c6005f62d5173a6a14b81f221`, published v0.6.0 behavior.
 Values in the design are synthetic; no production Person Server or account is implied.
 
