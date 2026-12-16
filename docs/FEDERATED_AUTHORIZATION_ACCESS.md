@@ -60,10 +60,36 @@ a payment; no SDK payment API, secret forwarding or automatic settlement.
 Delegated token and business POSTs are never automatically resent.
 
 No production user login, consent, identity scope/account grants, tenants,
-missions, R3/Budgets, Resource-held execution in four-party mode, or
+missions, R3/Budgets, production Resource-held persistence, or
 federated hosted compliance is claimed. Configure a trusted status adapter
 returning a current authoritative observation for every relevant token kind.
 Never restamp retrieved copies as fresh. The Host supplies durable replay
 and issuance stores, identity mapping, app authorization and effect
 idempotency. Do not log JWTs, private keys, bodies, interaction codes, full
 pending URLs or personal claims. See the [design and review](FEDERATED_AUTHORIZATION_DESIGN.md).
+
+
+## Deferred Resource delivery (v0.9.0)
+
+Enable `resource_hold: true` on both Agent and Resource. Resource additionally
+needs `pending_store:` and a dedicated GET polling route. Ordinary 401 flows and
+the existing three-party API are unchanged. Return `Decision.hold` only for
+operations the app can safely persist and authorize later. Poll through
+`poll_pending` and re-evaluate the original verified operation and ownership on
+every call. Do not use the pending URL as proof of authority.
+
+The Agent receives 202, obtains an AS grant through the PS, then uses
+`delivery.next_attempt` for a fresh signed GET. Use
+`delivery.mark_poll_response_lost` when transport loses the response and
+follow the retry interval. Never resend the original business POST to recover
+a held result. A new requirement belongs to the poll GET; this version does not
+auto-renew the original Resource Token.
+
+The host store must atomically claim each invocation. The in-memory adapter
+does not guarantee this across processes or restarts. Do not release a claim
+when its result is unknown; reconcile it through the application's recovery
+path. HTTP 409 `outcome_unknown` signals that reconciliation is needed.
+
+For the codec and storage trust boundary, see the
+[design](FEDERATED_DEFERRED_DELIVERY_DESIGN.md). For the HTTPS result-loss
+scenario, see the [Docker example](../examples/federated_authorization/README.md).

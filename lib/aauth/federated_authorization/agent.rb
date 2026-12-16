@@ -15,20 +15,20 @@ module AAuth
 
       attr_reader :access_server
 
-      def initialize(person_server:, access_server:, resource_id:, request_origin:, **options)
-        configure_access_server(access_server, person_server, resource_id, request_origin)
+      def initialize(person_server:, access_server:, resource_id:, request_origin:, resource_hold: false, **options)
+        configure_access_server(access_server, person_server, resource_id, request_origin, resource_hold)
         super(person_server:, resource_id:, request_origin:, **options)
       end
 
       # Consume a credential from exactly this Person Identity client without
       # exposing its token or rebuilding its AP/PS resolver state.
-      def self.from_person_identity(agent:, resource_id:, access_server:)
+      def self.from_person_identity(agent:, resource_id:, access_server:, resource_hold: false)
         raise ArgumentError, "provide an AAuth Person Identity client" unless agent.instance_of?(PersonIdentity::Agent)
 
         context = agent.send(:authorization_context, resource_id)
         allocate.tap do |planner|
           planner.send(:configure_access_server, access_server, context.fetch(:server), context.fetch(:resource),
-                       "https://#{context.fetch(:authority)}")
+                       "https://#{context.fetch(:authority)}", resource_hold)
           planner.send(:initialize_from_person_identity, agent, context)
         end
       rescue PersonIdentity::Agent::Error => error
@@ -121,13 +121,17 @@ module AAuth
 
       private
 
-      def configure_access_server(access_server, person_server, resource_id, request_origin)
+      def configure_access_server(access_server, person_server, resource_id, request_origin, resource_hold)
         unless IssuerKeys.valid_issuer?(access_server) &&
                ![person_server, resource_id, request_origin].include?(access_server)
           raise ArgumentError, "configure a distinct canonical HTTPS Access Server identifier"
         end
 
-        @access_server = access_server.b.freeze
+        unless resource_hold.equal?(true) || resource_hold.equal?(false)
+          raise ArgumentError, "resource_hold must be true or false"
+        end
+
+        @access_server, @resource_hold = access_server.b.freeze, resource_hold
       end
 
       def initialize_profile(transport)
@@ -135,9 +139,15 @@ module AAuth
                                      monotonic_clock: @monotonic_clock, fetch_budget: @budget)
       end
 
-      # The initial four-party profile uses an explicit Resource challenge.
-      # Resource-held invocations remain a separately configured v0.7 mode.
-      def resource_challenge_status?(status) = status == 401
+      def resource_challenge_status?(status) = status == 401 || (@resource_hold && status == 202)
+
+      def resource_wait(response, initial: false, prior_interval: nil)
+        wire = super
+        if !initial && wire.pending? && wire.poll_target != response.request.target
+          fail_with(:invalid_pending_response)
+        end
+        wire
+      end
 
       def exchange_class = Exchange
 

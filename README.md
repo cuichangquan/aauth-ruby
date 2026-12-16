@@ -6,7 +6,7 @@ An independent Ruby SDK for receiving signed agent requests under
 [Agent Auth (AAuth)](https://openid.net/wg/aauth/). It verifies the agent's identity.
 **Your application decides what that identity may do.**
 
-**Release status:** [v0.8.0](https://rubygems.org/gems/aauth/versions/0.8.0) is published on RubyGems and its package bytes match the verified build.
+**Release status:** [v0.8.0](https://rubygems.org/gems/aauth/versions/0.8.0) is published on RubyGems and its package bytes match the verified build. v0.9.0 is unreleased.
 
 ## Federated Authorization Access
 
@@ -15,7 +15,10 @@ Resource policy. See the [integration guide](docs/FEDERATED_AUTHORIZATION_ACCESS
 and [four-role Docker example](examples/federated_authorization/README.md).
 The existing three-party API is unchanged. Our
 [hosted v0.7.0 check](research/hosted_ps_070/README.md) is a separate,
-read-only three-party result, not a hosted federation test.
+read-only three-party result. [Hosted v0.8.0 federation](https://github.com/cuichangquan/aauth-ruby/tree/main/research/hosted_federation_080)
+covered immediate issuance for a synthetic read, not approval pending or
+Resource hold. On v0.9.0, [opt-in Resource-held delivery](docs/FEDERATED_AUTHORIZATION_ACCESS.md#deferred-resource-delivery-v090)
+retrieves a result with a signed GET instead of resending the initial POST.
 
 ## PS Authorization Access
 

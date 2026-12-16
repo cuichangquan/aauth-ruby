@@ -6,14 +6,15 @@
 RubyのAPIで検証する独立SDKです。**Gemはエージェントの身元を確認し、
 操作を許可するかはアプリが判断します。**
 
-**公開状況：** [v0.8.0](https://rubygems.org/gems/aauth/versions/0.8.0)を公開し、配布物が検証済みビルドと一致することを確認しました。
+**公開状況：** [v0.8.0](https://rubygems.org/gems/aauth/versions/0.8.0)を公開し、配布物が検証済みビルドと一致することを確認しました。v0.9.0は未公開です。
 
 ## Federated Authorization Access
 
 Person Serverから、事前に信頼先として設定したAccess Serverへ認可を委譲できます。
 [導入ガイド](docs/FEDERATED_AUTHORIZATION_ACCESS.md)と[4者間Dockerデモ](examples/federated_authorization/README.md)を参照してください。
 既存の3者間APIは変更していません。[公開v0.7.0と外部Person Serverの検証](research/hosted_ps_070/README.md)は、
-3者間の読み取りに限り、4者間の公開環境での検証とは別です。
+3者間の読み取りに限ります。[公開v0.8.0の外部4者間検証](https://github.com/cuichangquan/aauth-ruby/tree/main/research/hosted_federation_080)では合成データの読み取りと即時発行を確認しました。
+承認待ち・Resource側の保留は外部では未検証です。v0.9.0では[明示的に有効化した場合](docs/FEDERATED_AUTHORIZATION_ACCESS.md#deferred-resource-delivery-v090)に元のPOSTを再送せず、署名付きGETで結果を取得できます。
 
 ## PS Authorization Access
 

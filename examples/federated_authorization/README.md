@@ -58,14 +58,22 @@ Replace the path and digest with the reviewed artifact:
   context="$(mktemp -d)"
   trap 'rm -rf "$context"' EXIT
   cp examples/federated_authorization/Dockerfile examples/federated_authorization/check.rb examples/federated_authorization/local_tls.rb "$context/"
-  cp /path/to/aauth-0.8.0.gem "$context/aauth.gem"
+  cp /path/to/aauth-0.9.0.gem "$context/aauth.gem"
   expected_sha256="<verified SHA-256>"
   for ruby_version in 3.4.13 4.0.10; do
     docker build --build-arg "RUBY_VERSION=$ruby_version" \
-      --build-arg AAUTH_INSTALL_SOURCE=archive --build-arg AAUTH_EXPECTED_VERSION=0.8.0 \
+      --build-arg AAUTH_INSTALL_SOURCE=archive --build-arg AAUTH_EXPECTED_VERSION=0.9.0 \
       --build-arg "AAUTH_ARCHIVE_SHA256=$expected_sha256" \
       -t "aauth-federation-candidate:$ruby_version" "$context"
     docker run --rm --network none "aauth-federation-candidate:$ruby_version"
   done
 )
 ```
+
+
+The v0.9.0 archive adds a second loopback HTTPS scenario with separately
+opted-in Agent and Resource hold. The first result is received over TLS but
+intentionally not handed to the Agent state machine. The replay is a newly signed
+GET; the demo asserts one business JSON POST, one preview execution and
+identical result bytes. It is not a live socket-loss or multi-process durability
+test. No order mutation or payments are performed.

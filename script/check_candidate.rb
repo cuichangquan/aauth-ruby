@@ -41,6 +41,9 @@ Dir.mktmpdir("aauth-package-check") do |dir|
       examples/federated_authorization/Dockerfile examples/federated_authorization/README.md
       examples/federated_authorization/check.rb examples/federated_authorization/local_tls.rb
     ]
+    if Gem::Version.new(candidate) >= Gem::Version.new("0.9.0")
+      federation << "docs/FEDERATED_DEFERRED_DELIVERY_DESIGN.md"
+    end
     federation.each do |path|
       abort "packaged federation content mismatch: #{path}" unless read.call(path) == File.read(path, encoding: "UTF-8")
     end

@@ -4,6 +4,7 @@ require "aauth"
 require "json"
 require "base64"
 require "securerandom"
+require "rubygems/version"
 require_relative "local_tls"
 
 module FederationDemo
@@ -18,6 +19,7 @@ module FederationDemo
   PATH = "/preview"
   SCOPES = {SCOPE => "Preview your own fixed-quantity order"}.freeze
   F = AAuth::FederatedAuthorization
+  RESOURCE_HOLD = Gem::Version.new(AAuth::VERSION) >= Gem::Version.new("0.9.0")
 
   # Single-process demo stores. Production must persist replay, consent,
   # claims, and issuance and apply its own recovery/admission policy.
@@ -120,17 +122,55 @@ module FederationDemo
       check(@count.values_at(:grant, :preview, :access_post, :access_get) == [1, 2, 2, 1], "denied operations produced effects")
       puts "PASS real TLS: AP discovery, Person Token, separate PS/AS approval polls, signed GET/JSON POST, AS and application denial, revocation/expiry"
       puts "PASS exactly one grant and two read-only previews; no order mutation or payment paths"
+      if RESOURCE_HOLD
+        @lock.synchronize { @approved = false }
+        held_delivery(body)
+        puts "PASS held TLS delivery: 1 business POST, 1 invocation, same result after response loss"
+      end
     ensure
       @network.close
     end
 
     private
 
+    def held_delivery(body)
+      planner, person = agent(SUBJECT, resource_hold: true)
+      attempt = planner.prepare(credential: person, method: "POST", target: PATH, body:)
+      initial = transmit(attempt.request)
+      expect(initial, 202, "Resource hold challenge")
+      check(initial["location"].start_with?("/delivery/"), "expected a Resource-owned poll")
+      acq = planner.begin_authorization(attempt:, response: bound(initial, attempt.request, RS), allowed_scopes: [SCOPE])
+      request = acq.request
+      pending = acq.receive(response: bound(transmit(request), request, PS))
+      check(pending.pending? && @count[:held_preview] == 0, "preview executed before approval")
+      @lock.synchronize { @approved = true; @tick += pending.retry_after + 5 }
+      poll = acq.poll_request
+      step = acq.receive(response: bound(transmit(poll), poll, PS))
+      check(step.state == :authorized && step.delivery.mode == :held_resource, "expected held delivery")
+      delivery = step.delivery
+      first = delivery.next_attempt.request
+      check(first.method == "GET" && first.authority == host(RS) && first.body.nil?, "incorrect result poll")
+      dropped = transmit(first)
+      expect(dropped, 200, "first result, dropped at Agent")
+      delivery.mark_poll_response_lost
+      @lock.synchronize { @epoch += 5; @tick += 5 }
+      second = delivery.next_attempt.request
+      recovered = transmit(second)
+      expect(recovered, 200, "recovered result")
+      final = delivery.receive(response: bound(recovered, second, RS))
+      check(final.state == :resource_result && dropped.body == final.response.body, "recovery returned a different result")
+      expected = OpenSSL::Digest::SHA256.hexdigest(body)
+      check(JSON.parse(final.response.body).fetch("body_sha256") == expected, "held bytes were changed")
+      check(@count.values_at(:held_post, :held_preview) == [1, 1], "held POST or preview was repeated")
+    end
+
     def build_roles
+      hold = RESOURCE_HOLD ? {resource_hold: true, pending_store: AAuth::PSAuthorization::MemoryPendingStore.new,
+                              pending_path_prefix: "/delivery/"} : {}
       @resource = F::Resource.new(
         access_server: AS, person_server: PS, resource_id: RS, request_origin: RS,
         scope_descriptions: SCOPES, signing_key: @keys.fetch(RS), key_id: "orders", revocation: method(:observe),
-        post: post("orders"), transport: method(:lookup), clock: method(:clock), monotonic_clock: method(:monotonic)
+        post: post("orders"), transport: method(:lookup), clock: method(:clock), monotonic_clock: method(:monotonic), **hold
       )
       @person = F::PersonServer.new(
         issuer: PS, access_server: AS, auth_token_target: "/token", trusted_resources: [RS], trusted_agent_providers: [AP],
@@ -164,6 +204,7 @@ module FederationDemo
       when [AS, "GET"]
         return as_poll(authority:, target:, headers:) if target.start_with?("/pending/")
       when [RS, "GET"], [RS, "POST"]
+        return resource_poll(authority:, target:, headers:) if method == "GET" && target.start_with?("/delivery/")
         return resource(method:, authority:, target:, headers:, body:) if target == PATH
       end
       problem(404, "unknown_demo_route")
@@ -239,7 +280,13 @@ module FederationDemo
     def resource(method:, authority:, target:, headers:, body:)
       proof = @resource.admit_request(method:, authority:, target:, headers:, body:, policy: ->(evidence) {
         if evidence.credential_kind == :person
-          F::Resource::Decision.challenge(required_scopes: [SCOPE])
+          if RESOURCE_HOLD && method == "POST" && evidence.issuer == PS && evidence.subject == SUBJECT && valid_order?(evidence)
+            # Test-only observation; this policy never performs a business operation.
+            @lock.synchronize { @count[:held_post] += 1 }
+            F::Resource::Decision.hold(required_scopes: [SCOPE])
+          else
+            F::Resource::Decision.challenge(required_scopes: [SCOPE])
+          end
         elsif evidence.issuer == PS && evidence.subject == SUBJECT && valid_order?(evidence)
           F::Resource::Decision.allow(required_scopes: [SCOPE])
         else
@@ -252,6 +299,23 @@ module FederationDemo
       result = {"order" => ORDER, "read_only" => true}
       result["body_sha256"] = OpenSSL::Digest::SHA256.hexdigest(proof.evidence.verified_body) if method == "POST"
       json(200, result)
+    end
+
+    def resource_poll(authority:, target:, headers:)
+      result = @resource.poll_pending(authority:, target:, headers:, policy: ->(evidence) {
+        if evidence.issuer == PS && evidence.subject == SUBJECT && evidence.method == "POST" &&
+           evidence.target == PATH && valid_order?(evidence)
+          F::Resource::Decision.allow(required_scopes: [SCOPE])
+        else
+          F::Resource::Decision.deny
+        end
+      }, invoke: ->(evidence) {
+        @lock.synchronize { @count[:held_preview] += 1 }
+        body = JSON.generate("order" => ORDER, "read_only" => true,
+                             "body_sha256" => OpenSSL::Digest::SHA256.hexdigest(evidence.verified_body))
+        F::Resource::PendingReceipt.new(status: 200, headers: {"content-type" => "application/json"}, body:)
+      })
+      [result.status, result.response_headers, result.body]
     end
 
     def valid_order?(evidence)
@@ -299,8 +363,12 @@ module FederationDemo
     def json(status, data, fields = {}) = response(status, JSON.generate(data), fields)
     def problem(status, code) = json(status, {"status" => status, "error" => code}, "Content-Type" => "application/problem+json")
 
-    def agent(sub)
+    def agent(sub, resource_hold: false)
       _name, key, token = @roster.fetch("aauth:#{sub}@#{host(AP)}")
+      if resource_hold
+        token = issue(AP, "aa-agent+jwt", sub: "aauth:#{sub}@#{host(AP)}", dwk: "aauth-agent.json",
+                      ps: PS, cnf: {"jwk" => jwk(key)})
+      end
       configured = {person_server: PS, private_key: key, agent_token: token, trusted_agent_providers: [AP],
                     transport: method(:lookup), clock: method(:clock), monotonic_clock: method(:monotonic)}
       identity = AAuth::PersonIdentity::Agent.new(**configured, resources: {RS => RS})
@@ -309,7 +377,8 @@ module FederationDemo
       expect(raw, 200, "Person Token issuance")
       person = start.receive(response: bound(raw, start.request, PS))
       check(person.credential, "Person Token rejected: #{person.state}")
-      verifier = F::Agent.from_person_identity(agent: identity, resource_id: RS, access_server: AS)
+      hold = RESOURCE_HOLD ? {resource_hold:} : {}
+      verifier = F::Agent.from_person_identity(agent: identity, resource_id: RS, access_server: AS, **hold)
       [verifier, verifier.person_credential(person.credential)]
     end
 
