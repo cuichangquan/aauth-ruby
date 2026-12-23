@@ -6,7 +6,7 @@ An independent Ruby SDK for receiving signed agent requests under
 [Agent Auth (AAuth)](https://openid.net/wg/aauth/). It verifies the agent's identity.
 **Your application decides what that identity may do.**
 
-**Release status:** [v0.9.0](https://rubygems.org/gems/aauth/versions/0.9.0) is published on RubyGems and its package bytes match the verified build. v0.10.0 is unreleased.
+**Release status:** [v0.10.0](https://rubygems.org/gems/aauth/versions/0.10.0) is published on RubyGems and its package bytes match the verified build.
 The packaged README reflects the publication state at build time; consult the
 [release list](https://github.com/cuichangquan/aauth-ruby/releases) for current status.
 
@@ -49,7 +49,7 @@ See the [scope and threat model](docs/V0_5_0_RESOURCE_MANAGED_ACCESS.md) and
 ## Try it with Docker
 
 From the repository root, with Docker and Compose available, try the
-[published RubyGems package](https://rubygems.org/gems/aauth/versions/0.9.0):
+[published RubyGems package](https://rubygems.org/gems/aauth/versions/0.10.0):
 
 ```sh
 AAUTH_INSTALL_SOURCE=rubygems docker compose -f examples/price_lookup/compose.yml run --build --rm demo
@@ -70,7 +70,7 @@ listen on a port, and has no runtime network access. **No order or payment is ma
 
 The command exits nonzero on an unexpected result. Contributors can omit
 `AAUTH_INSTALL_SOURCE=rubygems` to build and test the candidate from the current checkout instead.
-See the [release notes](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.9.0) for package verification.
+See the [release notes](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.10.0) for package verification.
 
 ## Try a Rails API
 
@@ -86,13 +86,13 @@ Run all three checks from the repository root with Docker Compose.
 sh examples/rails/run.sh
 ```
 
-If you have installed `aauth 0.9.0`, you can run the [three examples](examples/rails/README.md)
+If you have installed `aauth 0.10.0`, you can run the [three examples](examples/rails/README.md)
 without a checkout. Set the version explicitly because the Dockerfile inside
-that Gem defaults to the previous public release (0.8.0).
+that Gem defaults to the previous public release (0.9.0).
 
 ```sh
-root="$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.9.0").full_gem_path')"
-AAUTH_RAILS_VERSION=0.9.0 sh "$root/examples/rails/run.sh"
+root="$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.10.0").full_gem_path')"
+AAUTH_RAILS_VERSION=0.10.0 sh "$root/examples/rails/run.sh"
 ```
 
 ## Sign requests
@@ -106,7 +106,7 @@ See the [signing guide](docs/SIGNING.md) and [local HTTPS Docker demo](examples/
 ## Add verification to a Ruby API
 
 Requires MRI Ruby 3.4 or 4.0, RubyGems 3.5.3 or later, and an OpenSSL build with Ed25519 support. To use the published version, add
-`gem "aauth", "= 0.9.0"` to your Gemfile and run `bundle install`.
+`gem "aauth", "= 0.10.0"` to your Gemfile and run `bundle install`.
 Reuse a long-lived verifier for each trust configuration. Cache state and the
 refresh limit are not shared across processes or verifier instances.
 

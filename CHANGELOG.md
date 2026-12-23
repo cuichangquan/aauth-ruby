@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.10.0 (unreleased)
+## 0.10.0 (2026-12-23)
 
 - Extend the four-party HTTPS example to held GET and JSON POST, with no
   dispatch before approval and no repeat business POST after result loss.

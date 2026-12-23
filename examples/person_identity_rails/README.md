@@ -13,13 +13,13 @@ without a signature challenge. No purchase, payment, write, or real person data.
 Use the final verified candidate before publishing, or download the published
 Gem after release. Use its independently recorded SHA-256, and set both the archive path and
 `AAUTH_EXPECTED_VERSION` to the same selected version. The commands show the
-public 0.9.0 version; for a reviewed 0.10.0 candidate, set both to 0.10.0.
+public 0.10.0 version; for a different reviewed version, set both to that version.
 The build context contains only the demo and that exact Gem, not SDK source.
 
 ```sh
 (
   set -eu
-  archive=/path/to/aauth-0.9.0.gem
+  archive=/path/to/aauth-0.10.0.gem
   hash=REPLACE_WITH_VERIFIED_SHA256
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
@@ -27,7 +27,7 @@ The build context contains only the demo and that exact Gem, not SDK source.
   cp "$archive" "$work/aauth.gem"
   for ruby in 3.4.13 4.0.10; do
     docker build -f "$work/person_identity_rails/Dockerfile" --build-arg RUBY_VERSION="$ruby" \
-      --build-arg AAUTH_EXPECTED_VERSION=0.9.0 --build-arg AAUTH_ARCHIVE_SHA256="$hash" -t "aauth-person-demo:$ruby" "$work"
+      --build-arg AAUTH_EXPECTED_VERSION=0.10.0 --build-arg AAUTH_ARCHIVE_SHA256="$hash" -t "aauth-person-demo:$ruby" "$work"
     docker run --rm --network none --read-only --tmpfs /tmp:mode=1777 "aauth-person-demo:$ruby"
   done
 )

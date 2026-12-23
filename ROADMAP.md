@@ -10,22 +10,24 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Current baseline
 
-[v0.9.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.9.0) is
-[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.9.0).
-The published Gem matches the reviewed build at `7f06d14` (SHA-256
-`1a38f889370aca9139a7e33e16603825435d3d7167839f3d0fef4f3283a59517`).
-See [archive CI](https://github.com/cuichangquan/aauth-ruby/actions/runs/49684781734)
-and [held-result CI](https://github.com/cuichangquan/aauth-ruby/actions/runs/49684786301).
+[v0.10.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.10.0) is
+[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.10.0).
+The archive matches the reviewed build at `d9e86bf` (SHA-256
+`b5869e7e4c0c34186f17ff1ceedb1f4de7e1ae6e81f0f15f99ae325fe055f5b9`).
+See [federation archive CI](https://github.com/cuichangquan/aauth-ruby/actions/runs/51231698794)
+and the [post-publication verification record](docs/V0_10_0_QUALITY_EVIDENCE.md).
 The separate [hosted Person Server check](research/hosted_ps_070/README.md)
 used v0.7.0 and Sidecat's synthetic three-party read, on both Rubies. The
 [external v0.4.0 result](research/external_040/README.md) covers Agent Identity GET only.
 
 ## Next action
 
-Finish v0.10.0 quality and interoperability verification, including held GET and POST,
-claim and disclosure boundaries, and packaged reproduction. [Candidate evidence](docs/V0_10_0_QUALITY_EVIDENCE.md). The [hosted v0.8.0 check](research/hosted_federation_080/README.md)
-verified immediate issuance and a synthetic GET on both Ruby versions; it did
-not verify hosted consent pending or Resource-held execution.
+Prioritize a permitted, independently implemented hosted approval-pending and
+Resource-held interoperability path when one is available. Existing [hosted
+v0.8.0 evidence](research/hosted_federation_080/README.md) covers immediate issuance
+and a synthetic GET only. Continue monitoring the official drafts and check
+Ruby compatibility before expanding the supported version range. Do not implement
+unmerged account-binding proposals as stable requirements.
 [Deferred delivery design](docs/FEDERATED_DEFERRED_DELIVERY_DESIGN.md) ·
 [Existing access guide](docs/FEDERATED_AUTHORIZATION_ACCESS.md) ·
 [Go crossover](research/federated_interop/README.md).
@@ -56,7 +58,7 @@ not verify hosted consent pending or Resource-held execution.
 | v0.7.0 | P3 | PS Authorization | Released and verified in controlled tests |
 | v0.8.0 | P3 | Bounded four-party Federated Authorization | Released; controlled Docker and Go verified |
 | v0.9.0 | P3 | Opt-in Resource-held federated invocation and signed GET result retrieval | Released and verified in controlled tests |
-| v0.10.0 | P3 | Held-flow quality and interoperability evidence | Unreleased |
+| v0.10.0 | P3 | Held-flow quality and interoperability evidence | Released and public archive verified in controlled tests |
 | Later | P3 | Hosted four-party evidence and separate extensions | Planned |
 | v1.0.0 | — | Stable API after specification maturity and demonstrated interoperability | Future |
 

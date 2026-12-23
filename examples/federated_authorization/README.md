@@ -38,7 +38,7 @@ From the repository root (use the matching revision of the examples):
 ```sh
 for ruby_version in 3.4.13 4.0.10; do
   docker build --build-arg "RUBY_VERSION=$ruby_version" \
-    --build-arg AAUTH_EXPECTED_VERSION=0.9.0 \
+    --build-arg AAUTH_EXPECTED_VERSION=0.10.0 \
     -t "aauth-federation:$ruby_version" examples/federated_authorization
   docker run --rm --network none "aauth-federation:$ruby_version"
 done
@@ -48,7 +48,7 @@ The program exits nonzero if it did not load the expected **installed** Gem.
 Only Docker build needs package network access. The run needs no published
 port, credentials, host Ruby or external network.
 
-## Reproduce from a reviewed candidate before publication
+## Reproduce from the verified archive
 
 Replace the path and digest with the reviewed artifact:
 
@@ -78,4 +78,4 @@ GET; the demo asserts one business JSON POST, one preview execution and
 identical result bytes. It is not a live socket-loss or multi-process durability
 test. No order mutation or payments are performed.
 
-The v0.10.0 candidate extends the held TLS example to both GET and JSON POST. Each starts with approval pending and no invocation, then one invocation and a separate signed GET recovery. The POST is not resent.
+The released v0.10.0 extends the held TLS example to both GET and JSON POST. Each starts with approval pending and no invocation, then one invocation and a separate signed GET recovery. The POST is not resent.
