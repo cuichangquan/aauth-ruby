@@ -14,13 +14,13 @@ project on exit. To run **only GET** without a database:
 docker compose -f examples/rails/compose.yml run --build --rm demo
 ```
 
-The repository Dockerfile installs `aauth 0.9.0` from RubyGems. If you run
-the examples from the installed 0.9.0 Gem, its bundled Dockerfile defaults to
-0.8.0. Use this command to run the same version as the repository:
+The repository Dockerfile installs `aauth 0.10.0` from RubyGems. If you run
+the examples from the installed 0.10.0 Gem, its bundled Dockerfile defaults to
+0.9.0. Use this command to run the same version as the repository:
 
 ```sh
-root="$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.9.0").full_gem_path')"
-AAUTH_RAILS_VERSION=0.9.0 sh "$root/examples/rails/run.sh"
+root="$(ruby -e 'puts Gem::Specification.find_by_name("aauth", "= 0.10.0").full_gem_path')"
+AAUTH_RAILS_VERSION=0.10.0 sh "$root/examples/rails/run.sh"
 ```
 
 The build excludes the SDK source tree. Set `RUBY_VERSION=4.0.10` to use the other

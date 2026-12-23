@@ -82,3 +82,29 @@ Additional tests separately exercise host-policy withdrawal after claim
 and after callback. Independent re-review of the revised candidate found
 no material unresolved issues. The review was static; Docker runs above
 are separate measured evidence.
+
+## Public archive verification (2026-12-23)
+
+The maintainer published aauth 0.10.0 on RubyGems. A new download from
+[the public package](https://rubygems.org/gems/aauth/versions/0.10.0) is
+178,176 bytes, byte-for-byte identical to the independently verified
+merge-commit candidate:
+
+- [GitHub Release v0.10.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.10.0), published as Latest; tag resolves to the exact build commit.
+- Release source: `d9e86bfeae3e5db003b652460dd71922538f5ab4`
+- SHA-256: `b5869e7e4c0c34186f17ff1ceedb1f4de7e1ae6e81f0f15f99ae325fe055f5b9`
+- Build: Ruby 3.4.13, SOURCE_DATE_EPOCH=1797994151, matching the digest
+  in [merged federation archive CI](https://github.com/cuichangquan/aauth-ruby/actions/runs/51231698794).
+- Both Ruby 3.4.13 and 4.0.10 passed new no-cache Docker builds from the
+  downloaded public archive, with no runtime network except fixture
+  loopback: controlled TLS held GET and JSON POST, each with zero pending
+  invocations and one approved invocation, no repeat business POST and
+  identical recovered result. The five packaged GET cases and all four
+  independent POST fixtures passed. The separately rebuilt pinned
+  Sidecat Go peer passed all three independent immediate crossover paths
+  on both Ruby versions.
+- Hosted approval/hold remains NOT_RUN, as described above.
+
+Repository onboarding documentation/defaults are aligned after publication.
+This follow-up does not rebuild or replace the public archive; the archive
+contains the original build-time documentation and examples.
