@@ -1,6 +1,6 @@
 # Development Roadmap
 
-Last updated: 2026-12-15
+Last updated: 2026-12-23
 
 ## Goal
 
@@ -10,20 +10,20 @@ This is a living plan, not a release commitment or a claim of protocol conforman
 
 ## Current baseline
 
-[v0.8.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.8.0) is
-[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.8.0).
-The published Gem matches the reviewed build at `0485bd7` (SHA-256
-`2c84c3d8b9a55d3e012fd7f950e25acb85cb6338621b11d68a87ba627b972d79`).
-See the [Docker and Go evidence](https://github.com/cuichangquan/aauth-ruby/actions/runs/49462636748)
-and the [public archive run](https://github.com/cuichangquan/aauth-ruby/actions/runs/49465272408).
+[v0.9.0](https://github.com/cuichangquan/aauth-ruby/releases/tag/v0.9.0) is
+[published on RubyGems](https://rubygems.org/gems/aauth/versions/0.9.0).
+The published Gem matches the reviewed build at `7f06d14` (SHA-256
+`1a38f889370aca9139a7e33e16603825435d3d7167839f3d0fef4f3283a59517`).
+See [archive CI](https://github.com/cuichangquan/aauth-ruby/actions/runs/49684781734)
+and [held-result CI](https://github.com/cuichangquan/aauth-ruby/actions/runs/49684786301).
 The separate [hosted Person Server check](research/hosted_ps_070/README.md)
 used v0.7.0 and Sidecat's synthetic three-party read, on both Rubies. The
 [external v0.4.0 result](research/external_040/README.md) covers Agent Identity GET only.
 
 ## Next action
 
-Finish v0.9.0 review and distribution checks for opt-in federated Resource
-hold. The [hosted v0.8.0 check](research/hosted_federation_080/README.md)
+Finish v0.10.0 quality and interoperability verification, including held GET and POST,
+claim and disclosure boundaries, and packaged reproduction. [Candidate evidence](docs/V0_10_0_QUALITY_EVIDENCE.md). The [hosted v0.8.0 check](research/hosted_federation_080/README.md)
 verified immediate issuance and a synthetic GET on both Ruby versions; it did
 not verify hosted consent pending or Resource-held execution.
 [Deferred delivery design](docs/FEDERATED_DEFERRED_DELIVERY_DESIGN.md) ·
@@ -55,7 +55,8 @@ not verify hosted consent pending or Resource-held execution.
 | v0.6.0 | P3 | Person Identity Access | Released and verified |
 | v0.7.0 | P3 | PS Authorization | Released and verified in controlled tests |
 | v0.8.0 | P3 | Bounded four-party Federated Authorization | Released; controlled Docker and Go verified |
-| v0.9.0 | P3 | Opt-in Resource-held federated invocation and signed GET result retrieval | Unreleased |
+| v0.9.0 | P3 | Opt-in Resource-held federated invocation and signed GET result retrieval | Released and verified in controlled tests |
+| v0.10.0 | P3 | Held-flow quality and interoperability evidence | Unreleased |
 | Later | P3 | Hosted four-party evidence and separate extensions | Planned |
 | v1.0.0 | — | Stable API after specification maturity and demonstrated interoperability | Future |
 

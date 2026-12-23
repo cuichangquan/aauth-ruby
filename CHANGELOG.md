@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.9.0 (unreleased)
+## 0.10.0 (unreleased)
+
+- Extend the four-party HTTPS example to held GET and JSON POST, with no
+  dispatch before approval and no repeat business POST after result loss.
+- Add defensive regression coverage for held-grant identity/key/scope
+  binding and revocation around claim, execution and result disclosure.
+- Align published onboarding commands with v0.9.0.
+
+## 0.9.0 (2026-12-16)
 
 - Add opt-in Resource-held delivery to Federated Authorization. Keep the
   original signed GET or JSON POST; use a signed GET to obtain the stored
