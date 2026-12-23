@@ -293,6 +293,111 @@ class FederatedResourceTest < Minitest::Test
     assert_equal 1, calls
   end
 
+  def test_held_grant_must_match_subject_audience_issuer_key_and_scope
+    store = AAuth::PSAuthorization::MemoryPendingStore.new
+    handler = held_resource(store)
+    target = start_hold(handler).response_headers.fetch("Location")
+    never = ->(_) { flunk "unbound grant must not dispatch" }
+    alternate_key = OpenSSL::PKey.generate_key("ED25519")
+    wrong = [
+      [credential(kind: :auth, subject: "another-person"), @agent],
+      [credential(kind: :auth, audience: "https://other-resource.example"), @agent],
+      [credential(kind: :auth, ps: "https://other-person.example"), @agent],
+      [credential(kind: :auth, issuer: "https://other-access.example"), @agent],
+      [credential(kind: :auth, agent_key: alternate_key), alternate_key],
+      [credential(kind: :auth, scopes: WRITE), @agent],
+      [credential(kind: :person), @agent]
+    ]
+    wrong.each do |wire, signing_key|
+      denied = poll_hold(handler, target, wire:, invoke: never, signing_key:)
+      assert_includes [401, 403], denied.status
+      refute_includes denied.body.to_s, "original result"
+    end
+    grant = credential(kind: :auth)
+    receipt = ->(_) { Endpoint::PendingReceipt.new(status: 200, headers: {}, body: "original result") }
+    assert_equal "original result", poll_hold(handler, target, wire: grant, invoke: receipt).body
+    wrong.each do |wire, signing_key|
+      denied = poll_hold(handler, target, wire:, invoke: never, signing_key:)
+      assert_includes [401, 403], denied.status
+      refute_includes denied.body.to_s, "original result"
+    end
+  end
+
+  def test_held_revocation_after_claim_stops_execution_and_consumed_claim_is_not_stolen
+    store = AAuth::PSAuthorization::MemoryPendingStore.new
+    handler = held_resource(store)
+    target = start_hold(handler).response_headers.fetch("Location")
+    grant = credential(kind: :auth)
+    claim = store.method(:claim)
+    revoke = -> { @status = :revoked }
+    store.define_singleton_method(:claim) do |**args|
+      outcome = claim.call(**args)
+      revoke.call if outcome == :claimed
+      outcome
+    end
+    never = ->(_) { flunk "revocation must prevent execution" }
+    assert_equal :revoked_jwt, poll_hold(handler, target, wire: grant, invoke: never).error
+    @status = :active
+    assert_equal 202, poll_hold(handler, target, wire: grant, invoke: never).status
+  end
+
+  def test_held_revocation_after_execution_blocks_result_and_keeps_one_invocation
+    store = AAuth::PSAuthorization::MemoryPendingStore.new
+    handler = held_resource(store)
+    target = start_hold(handler).response_headers.fetch("Location")
+    grant = credential(kind: :auth)
+    calls = 0
+    invoke = ->(_) do
+      calls += 1
+      @status = :revoked
+      Endpoint::PendingReceipt.new(status: 200, headers: {}, body: "private result")
+    end
+    result = poll_hold(handler, target, wire: grant, invoke:)
+    assert_equal :revoked_jwt, result.error
+    refute_includes result.body.to_s, "private result"
+    assert_equal :revoked_jwt, poll_hold(handler, target, wire: grant, invoke:).error
+    assert_equal 1, calls
+  end
+
+  def test_current_host_policy_rechecked_after_claim_and_after_callback
+    store = AAuth::PSAuthorization::MemoryPendingStore.new
+    handler = held_resource(store)
+    grant = credential(kind: :auth)
+    target = start_hold(handler).response_headers.fetch("Location")
+    allowed = true
+    policy = ->(_) { allowed ? Endpoint::Decision.allow(required_scopes: [READ]) : Endpoint::Decision.deny }
+    poll = ->(target, invoke) do
+      request = sign(grant, target:)
+      handler.poll_pending(authority: request.authority, target:, headers: request.headers, policy:, invoke:)
+    end
+    claim = store.method(:claim)
+    deny = -> { allowed = false }
+    store.define_singleton_method(:claim) do |**args|
+      outcome = claim.call(**args)
+      deny.call if outcome == :claimed
+      outcome
+    end
+    never = ->(_) { flunk "withdrawn host policy must prevent execution" }
+    assert_equal :forbidden, poll.call(target, never).error
+    allowed = true
+    assert_equal 202, poll.call(target, never).status
+
+    other = AAuth::PSAuthorization::MemoryPendingStore.new
+    handler = held_resource(other)
+    target = start_hold(handler).response_headers.fetch("Location")
+    calls = 0
+    invoke = ->(_) do
+      calls += 1
+      allowed = false
+      Endpoint::PendingReceipt.new(status: 200, headers: {}, body: "private policy result")
+    end
+    denied = poll.call(target, invoke)
+    assert_equal :forbidden, denied.error
+    refute_includes denied.body.to_s, "private policy result"
+    assert_equal :forbidden, poll.call(target, invoke).error
+    assert_equal 1, calls
+  end
+
   def test_step_up_is_bound_to_verified_prior_grant
     result = admit(auth_request) { Endpoint::Decision.challenge(required_scopes: [WRITE]) }
     assert_equal 401, result.status
@@ -313,8 +418,8 @@ class FederatedResourceTest < Minitest::Test
     admit(request, handler:) { Endpoint::Decision.hold(required_scopes: [READ]) }
   end
 
-  def poll_hold(handler, target, wire:, invoke:, allowed: true)
-    request = sign(wire, target:)
+  def poll_hold(handler, target, wire:, invoke:, allowed: true, signing_key: @agent)
+    request = sign(wire, target:, signing_key:)
     policy = ->(_) { allowed ? Endpoint::Decision.allow(required_scopes: [READ]) : Endpoint::Decision.deny }
     handler.poll_pending(authority: request.authority, target:, headers: request.headers, policy:, invoke:)
   end
@@ -350,14 +455,14 @@ class FederatedResourceTest < Minitest::Test
 
   def b64(bytes) = Base64.urlsafe_encode64(bytes, padding: false)
 
-  def credential(kind:, issuer: AS, ps: PS, dwk: "aauth-access.json", key: @access, kid: "as", scopes: READ, jti: "#{kind}-id", ttl: 100)
+  def credential(kind:, issuer: AS, ps: PS, dwk: "aauth-access.json", key: @access, kid: "as", scopes: READ, jti: "#{kind}-id", ttl: 100, subject: SUBJECT, audience: RESOURCE, agent_key: @agent)
     if kind == :person
       issuer, dwk, key, kid = PS, "aauth-person.json", @person, "ps"
     end
     header = {"typ" => "aa-#{kind}+jwt", "alg" => "Ed25519", "kid" => kid}
     body = {
-      "iss" => issuer, "aud" => RESOURCE, "sub" => SUBJECT, "dwk" => dwk, "jti" => jti,
-      "iat" => @now - 1, "exp" => @now + ttl, "cnf" => {"jwk" => jwk(@agent, "agent")}
+      "iss" => issuer, "aud" => audience, "sub" => subject, "dwk" => dwk, "jti" => jti,
+      "iat" => @now - 1, "exp" => @now + ttl, "cnf" => {"jwk" => jwk(agent_key, "agent")}
     }
     body.merge!("ps" => ps, "scope" => scopes) if kind == :auth
     input = [header, body].map { |value| b64(JSON.generate(value)) }.join(".")
@@ -367,8 +472,8 @@ class FederatedResourceTest < Minitest::Test
   def person_request = sign(credential(kind: :person))
   def auth_request(method: "GET", body: nil) = sign(credential(kind: :auth), method:, body:)
 
-  def sign(wire, method: "GET", body: nil, target: "/orders?limit=2", authority: "orders.example")
-    signer = FixtureSigner.new(authority:, private_key: @agent, agent_token: wire, clock: -> { @now })
+  def sign(wire, method: "GET", body: nil, target: "/orders?limit=2", authority: "orders.example", signing_key: @agent)
+    signer = FixtureSigner.new(authority:, private_key: signing_key, agent_token: wire, clock: -> { @now })
     signer.sign_request(method:, target:, body:)
   end
 

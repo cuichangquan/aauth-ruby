@@ -123,9 +123,10 @@ module FederationDemo
       puts "PASS real TLS: AP discovery, Person Token, separate PS/AS approval polls, signed GET/JSON POST, AS and application denial, revocation/expiry"
       puts "PASS exactly one grant and two read-only previews; no order mutation or payment paths"
       if RESOURCE_HOLD
-        @lock.synchronize { @approved = false }
-        held_delivery(body)
-        puts "PASS held TLS delivery: 1 business POST, 1 invocation, same result after response loss"
+        @lock.synchronize { @hold_enabled = true }
+        held_delivery("GET")
+        held_delivery("POST", body:)
+        puts "PASS held TLS delivery: GET and JSON POST each invoke once, same result after response loss; 1 business POST total"
       end
     ensure
       @network.close
@@ -133,35 +134,43 @@ module FederationDemo
 
     private
 
-    def held_delivery(body)
+    def held_delivery(method, body: nil)
+      @lock.synchronize { @approved = false }
+      before = @lock.synchronize { @count.values_at(:business_get, :business_post, :held_preview, :preview) }
       planner, person = agent(SUBJECT, resource_hold: true)
-      attempt = planner.prepare(credential: person, method: "POST", target: PATH, body:)
+      attempt = planner.prepare(credential: person, method:, target: PATH, body:)
       initial = transmit(attempt.request)
       expect(initial, 202, "Resource hold challenge")
       check(initial["location"].start_with?("/delivery/"), "expected a Resource-owned poll")
       acq = planner.begin_authorization(attempt:, response: bound(initial, attempt.request, RS), allowed_scopes: [SCOPE])
       request = acq.request
       pending = acq.receive(response: bound(transmit(request), request, PS))
-      check(pending.pending? && @count[:held_preview] == 0, "preview executed before approval")
+      check(pending.pending? && @lock.synchronize { @count.values_at(:held_preview, :preview) == before[2..3] }, "preview executed before approval")
       @lock.synchronize { @approved = true; @tick += pending.retry_after + 5 }
       poll = acq.poll_request
       step = acq.receive(response: bound(transmit(poll), poll, PS))
       check(step.state == :authorized && step.delivery.mode == :held_resource, "expected held delivery")
       delivery = step.delivery
       first = delivery.next_attempt.request
-      check(first.method == "GET" && first.authority == host(RS) && first.body.nil?, "incorrect result poll")
+      check(first.method == "GET" && first.authority == host(RS) && first.target == initial["location"] && first.body.nil?, "incorrect result poll")
       dropped = transmit(first)
       expect(dropped, 200, "first result, dropped at Agent")
       delivery.mark_poll_response_lost
       @lock.synchronize { @epoch += 5; @tick += 5 }
       second = delivery.next_attempt.request
+      check(second.method == "GET" && second.authority == host(RS) && second.target == first.target && second.body.nil?,
+            "incorrect recovery poll")
       recovered = transmit(second)
       expect(recovered, 200, "recovered result")
       final = delivery.receive(response: bound(recovered, second, RS))
       check(final.state == :resource_result && dropped.body == final.response.body, "recovery returned a different result")
-      expected = OpenSSL::Digest::SHA256.hexdigest(body)
-      check(JSON.parse(final.response.body).fetch("body_sha256") == expected, "held bytes were changed")
-      check(@count.values_at(:held_post, :held_preview) == [1, 1], "held POST or preview was repeated")
+      result = JSON.parse(final.response.body)
+      expected = {"order" => ORDER, "read_only" => true}
+      expected["body_sha256"] = OpenSSL::Digest::SHA256.hexdigest(body) if method == "POST"
+      check(result == expected, "held result or body changed")
+      delta = @lock.synchronize { @count.values_at(:business_get, :business_post, :held_preview, :preview) }.zip(before).map { |after, prior| after - prior }
+      check(delta == (method == "GET" ? [1, 0, 1, 0] : [0, 1, 1, 0]), "held business request or preview was repeated")
+      puts "PASS held #{method}: approval pending=0 invocations, approved=1 invocation, duplicate=0"
     end
 
     def build_roles
@@ -205,7 +214,10 @@ module FederationDemo
         return as_poll(authority:, target:, headers:) if target.start_with?("/pending/")
       when [RS, "GET"], [RS, "POST"]
         return resource_poll(authority:, target:, headers:) if method == "GET" && target.start_with?("/delivery/")
-        return resource(method:, authority:, target:, headers:, body:) if target == PATH
+        if target == PATH
+          @lock.synchronize { @count[method == "POST" ? :business_post : :business_get] += 1 }
+          return resource(method:, authority:, target:, headers:, body:)
+        end
       end
       problem(404, "unknown_demo_route")
     rescue F::Error, F::ServerWire::Error, JSON::ParserError => error
@@ -280,9 +292,7 @@ module FederationDemo
     def resource(method:, authority:, target:, headers:, body:)
       proof = @resource.admit_request(method:, authority:, target:, headers:, body:, policy: ->(evidence) {
         if evidence.credential_kind == :person
-          if RESOURCE_HOLD && method == "POST" && evidence.issuer == PS && evidence.subject == SUBJECT && valid_order?(evidence)
-            # Test-only observation; this policy never performs a business operation.
-            @lock.synchronize { @count[:held_post] += 1 }
+          if RESOURCE_HOLD && @hold_enabled && evidence.issuer == PS && evidence.subject == SUBJECT && valid_order?(evidence)
             F::Resource::Decision.hold(required_scopes: [SCOPE])
           else
             F::Resource::Decision.challenge(required_scopes: [SCOPE])
@@ -303,7 +313,7 @@ module FederationDemo
 
     def resource_poll(authority:, target:, headers:)
       result = @resource.poll_pending(authority:, target:, headers:, policy: ->(evidence) {
-        if evidence.issuer == PS && evidence.subject == SUBJECT && evidence.method == "POST" &&
+        if evidence.issuer == PS && evidence.subject == SUBJECT && %w[GET POST].include?(evidence.method) &&
            evidence.target == PATH && valid_order?(evidence)
           F::Resource::Decision.allow(required_scopes: [SCOPE])
         else
@@ -311,9 +321,9 @@ module FederationDemo
         end
       }, invoke: ->(evidence) {
         @lock.synchronize { @count[:held_preview] += 1 }
-        body = JSON.generate("order" => ORDER, "read_only" => true,
-                             "body_sha256" => OpenSSL::Digest::SHA256.hexdigest(evidence.verified_body))
-        F::Resource::PendingReceipt.new(status: 200, headers: {"content-type" => "application/json"}, body:)
+        result = {"order" => ORDER, "read_only" => true}
+        result["body_sha256"] = OpenSSL::Digest::SHA256.hexdigest(evidence.verified_body) if evidence.method == "POST"
+        F::Resource::PendingReceipt.new(status: 200, headers: {"content-type" => "application/json"}, body: JSON.generate(result))
       })
       [result.status, result.response_headers, result.body]
     end
